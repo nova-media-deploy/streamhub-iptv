@@ -19,10 +19,41 @@ export const LIBRARY_SECTIONS: Section[] = ["movies", "series", "anime", "wrestl
  * dropped by name and description before anything is imported.
  */
 const CURATED_BLOCK: RegExp[] = [
-  /nudis/i, /naturis/i, /exploitation/i, /sexploitation/i, /erotic/i, /adult/i,
-  /xxx/i, /porn/i, /molester/i, /pa?edophil/i, /rape/i, /snuff/i,
+  /nudis/i, /naturis/i, /exploitation/i, /sexploitation/i, /erotic/i, /\badult\b/i,
+  /\bxxx\b/i, /\bporn/i, /molester/i, /pa?edophil/i, /\brape\b/i, /snuff/i,
   /birth of a nation/i, /triumph of the will/i, /nazi propagand/i, /white power/i,
   /striptease/i, /burlesque/i, /go-?go dancer/i, /stag film/i,
+  /\bnaked\b/i, /\bsex\b/i, /reefer/i, /prehistoric women/i,
+  /bloody pit/i, /concentration camp/i, /sobibor/i, /holocaust/i,
+  /dinosaur infestation/i, /\bdr\.\s*sex\b/i, /\bmarihuana\b/i,
+];
+
+/**
+ * Classic public-domain features worth showing first, looked up by title on
+ * archive.org. Keeps the film rail to real films instead of whatever the
+ * downloads counter happens to favour.
+ */
+export const CURATED_CLASSICS: string[] = [
+  "His Girl Friday",
+  "Charade",
+  "The General",
+  "Nosferatu",
+  "Metropolis",
+  "Night of the Living Dead",
+  "Carnival of Souls",
+  "Detour",
+  "D.O.A.",
+  "The Stranger",
+  "Beat the Devil",
+  "The Kid Chaplin",
+  "Sherlock Jr",
+  "Meet John Doe",
+  "Penny Serenade",
+  "The 39 Steps",
+  "Scarlet Street",
+  "Kansas City Confidential",
+  "The Hitch-Hiker",
+  "The Little Shop of Horrors",
 ];
 
 export function isCuratedOut(title: string, description: string | null): boolean {
@@ -187,8 +218,118 @@ export async function refreshLibrarySection(
     else imported++;
   }
 
+  // sweep out anything imported before the blocklist grew
+  const existingRows = await q<{ id: string; title: string; description: string | null }>(
+    `select id, title, description from items
+      where provider = 'archive' and section = $1 and is_active = true`,
+    [section]
+  );
+  for (const row of existingRows) {
+    if (isCuratedOut(row.title, row.description)) {
+      await q(`update items set is_active = false, updated_at = now() where id = $1`, [row.id]);
+    }
+  }
+
+  if (section === "movies") {
+    const curated = await importCuratedClassics();
+    imported += curated.imported;
+    updated += curated.updated;
+  }
+
   await setSetting(`library_refresh_${section}`, new Date().toISOString());
   return { section, imported, updated, skipped };
+}
+
+type CuratedRow = {
+  identifier: string;
+  title: string;
+  description: string | null;
+  year: number | null;
+  streamUrl: string;
+  poster: string;
+  pageUrl: string;
+  license: string;
+};
+
+async function lookupClassic(title: string): Promise<CuratedRow | null> {
+  try {
+    const params = new URLSearchParams();
+    params.set("q", `title:(${title}) AND mediatype:movies`);
+    for (const field of ["identifier", "title", "year", "description", "licenseurl", "downloads"]) {
+      params.append("fl[]", field);
+    }
+    params.append("sort[]", "downloads desc");
+    params.set("rows", "3");
+    params.set("output", "json");
+    const data = (await fetchJson(`${ARCHIVE}/advancedsearch.php?${params.toString()}`)) as {
+      response?: { docs?: SearchDoc[] };
+    };
+    for (const doc of data?.response?.docs ?? []) {
+      const meta = (await fetchJson(`${ARCHIVE}/metadata/${encodeURIComponent(doc.identifier)}`)) as {
+        files?: MetaFile[];
+        metadata?: { licenseurl?: string; title?: string; year?: string };
+      };
+      const file = pickFile(meta.files ?? []);
+      if (!file) continue;
+      const name = (doc.title || meta.metadata?.title || doc.identifier).slice(0, 200);
+      const description = firstText(doc.description);
+      if (isCuratedOut(name, description)) continue;
+      const licence = (meta.metadata?.licenseurl || doc.licenseurl || "").toLowerCase();
+      return {
+        identifier: doc.identifier,
+        title: name,
+        description,
+        year: Number(doc.year ?? meta.metadata?.year ?? 0) || null,
+        streamUrl: `${ARCHIVE}/download/${encodeURIComponent(doc.identifier)}/${file.name
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`,
+        poster: `${ARCHIVE}/services/img/${encodeURIComponent(doc.identifier)}`,
+        pageUrl: `${ARCHIVE}/details/${encodeURIComponent(doc.identifier)}`,
+        license: licence.includes("creativecommons") ? "cc" : "public-domain",
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function importCuratedClassics(): Promise<{ imported: number; updated: number }> {
+  const found = await mapLimit(CURATED_CLASSICS, 4, (title) => lookupClassic(title));
+  let imported = 0;
+  let updated = 0;
+  for (const item of found) {
+    if (!item) continue;
+    const existing = await q<{ id: string }>(
+      `select id from items where provider = 'archive' and external_id = $1 limit 1`,
+      [`movies-curated:${item.identifier}`]
+    );
+    await q(
+      `insert into items
+        (provider, external_id, title, section, kind, stream_url, page_url, poster, description,
+         year, license, is_demo, url_hash, status)
+       values ('archive',$1,$2,'movies','vod',$3,$4,$5,$6,$7,$8,false,$9,'unknown')
+       on conflict (provider, external_id) where external_id is not null do update set
+         title = excluded.title, stream_url = excluded.stream_url, page_url = excluded.page_url,
+         poster = excluded.poster, description = excluded.description, year = excluded.year,
+         license = excluded.license, is_active = true, updated_at = now()`,
+      [
+        `movies-curated:${item.identifier}`,
+        item.title,
+        item.streamUrl,
+        item.pageUrl,
+        item.poster,
+        item.description,
+        item.year,
+        item.license,
+        urlHash(item.streamUrl),
+      ]
+    );
+    if (existing.length) updated++;
+    else imported++;
+  }
+  return { imported, updated };
 }
 
 export async function libraryIsStale(hours = 6): Promise<boolean> {
