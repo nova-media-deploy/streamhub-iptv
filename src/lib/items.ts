@@ -113,6 +113,22 @@ export async function relatedItems(item: Item, limit = 12): Promise<Item[]> {
   );
 }
 
+export async function matchCounts(
+  section: Section,
+  patterns: { key: string; pattern: string }[]
+): Promise<Record<string, number>> {
+  if (!patterns.length) return {};
+  const cols = patterns
+    .map((_, i) => `count(*) filter (where (title ~* $${i + 2} or coalesce(description, '') ~* $${i + 2}))::text as c${i}`)
+    .join(", ");
+  const rows = await q<Record<string, string>>(
+    `select ${cols} from items where is_active = true and section = $1 and ${BLOCKED_SQL}`,
+    [section, ...patterns.map((x) => x.pattern)]
+  );
+  const row = rows[0] ?? {};
+  return Object.fromEntries(patterns.map((x, i) => [x.key, Number(row[`c${i}`] ?? 0)]));
+}
+
 export async function sectionCounts(): Promise<Record<string, number>> {
   const rows = await q<{ section: string; c: string }>(
     `select section, count(*)::text as c from items where is_active = true group by section`

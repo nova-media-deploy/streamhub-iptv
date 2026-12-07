@@ -3,7 +3,7 @@ import { guard } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ensureDb } from "@/lib/db";
-import { facets, listItems } from "@/lib/items";
+import { facets, listItems, matchCounts } from "@/lib/items";
 import { isSection } from "@/lib/sections";
 import { t, type Lang } from "@/lib/i18n";
 import ItemCard from "@/components/ItemCard";
@@ -45,7 +45,7 @@ export default async function SectionPage({
   const sub = typeof sp.sub === "string" ? sp.sub : undefined;
 
   await ensureDb();
-  const [{ items, total }, { countries, languages }] = await Promise.all([
+  const [{ items, total }, { countries, languages }, subCounts] = await Promise.all([
     listItems({
       ...(section === "live" ? { kind: "live" as const } : { section }),
       match: section === "sports" ? subPattern(sub) : section === "wrestling" ? promoPattern(sub) : undefined,
@@ -57,6 +57,11 @@ export default async function SectionPage({
       offset: (page - 1) * perPage,
     }),
     facets(section),
+    section === "sports"
+      ? matchCounts("sports", SPORTS_SUBS)
+      : section === "wrestling"
+      ? matchCounts("wrestling", WRESTLING_PROMOS)
+      : Promise.resolve({} as Record<string, number>),
   ]);
 
   const pages = Math.max(Math.ceil(total / perPage), 1);
@@ -79,7 +84,7 @@ export default async function SectionPage({
             <Link href="/sports" className={`chip ${!sub ? "active" : ""}`} aria-current={!sub ? "page" : undefined}>
               {t(lang, "all")}
             </Link>
-            {SPORTS_SUBS.map((item) => (
+            {SPORTS_SUBS.filter((item) => (subCounts[item.key] ?? 0) > 0).map((item) => (
               <Link
                 key={item.key}
                 href={`/sports?sub=${item.key}`}
@@ -87,6 +92,7 @@ export default async function SectionPage({
                 aria-current={sub === item.key ? "page" : undefined}
               >
                 {lang === "ar" ? item.ar : item.en}
+                <span className="ms-1 text-[10px] text-slate-400">{subCounts[item.key]}</span>
               </Link>
             ))}
           </div>
@@ -98,7 +104,7 @@ export default async function SectionPage({
               <Link href="/wrestling" className={`chip ${!sub ? "active" : ""}`} aria-current={!sub ? "page" : undefined}>
                 {t(lang, "all")}
               </Link>
-              {WRESTLING_PROMOS.map((item) => (
+              {WRESTLING_PROMOS.filter((item) => (subCounts[item.key] ?? 0) > 0).map((item) => (
                 <Link
                   key={item.key}
                   href={`/wrestling?sub=${item.key}`}
@@ -106,6 +112,7 @@ export default async function SectionPage({
                   aria-current={sub === item.key ? "page" : undefined}
                 >
                   {lang === "ar" ? item.ar : item.en}
+                  <span className="ms-1 text-[10px] text-slate-400">{subCounts[item.key]}</span>
                 </Link>
               ))}
             </div>
