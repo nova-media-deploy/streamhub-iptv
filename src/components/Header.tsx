@@ -14,6 +14,7 @@ const NAV = [
   { href: "/wrestling", key: "nav_wrestling" },
   { href: "/sports", key: "nav_sports" },
   { href: "/news", key: "nav_news" },
+  { href: "/new", key: "nav_new" },
   { href: "/football", key: "nav_football" },
 ];
 

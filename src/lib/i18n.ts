@@ -5,6 +5,10 @@ export const LANGS: Lang[] = ["ar", "en"];
 type Dict = Record<string, string>;
 
 const ar: Dict = {
+  nav_new: "جديد",
+  external_badge: "رابط رسمي",
+  external_note: "هذا العمل متاح على الخدمة الرسمية للناشر، ولا يُبثّ داخل ستريم هَب.",
+  external_cta: "شاهده على الموقع الرسمي",
   brand: "ستريم هَب",
   brandTag: "IPTV",
   nav_home: "الرئيسية",
@@ -199,6 +203,24 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  nav_new: "New",
+  external_badge: "Official link",
+  external_note: "This title is available on the publisher's official service and is not streamed inside StreamHub.",
+  external_cta: "Watch on the official site",
+  broadcaster: "Official broadcaster",
+  broadcaster_unknown: "Not announced yet",
+  admin_review_title: "Review queue",
+  admin_review_hint: "Channels that could not be verified as free-to-air. Keep them only if you know they are legal to show.",
+  admin_review_keep: "Keep",
+  admin_review_remove: "Remove",
+  admin_review_empty: "Nothing waiting for review.",
+  admin_seed_title: "Free published lists",
+  admin_seed_hint: "Free, publicly published IPTV lists. Turn a list off to drop its channels from the library.",
+  admin_seed_total: "Total channels",
+  admin_seed_enable: "Enable all",
+  admin_seed_disable: "Disable all",
+  admin_seed_on: "On",
+  admin_seed_off: "Off",
   brand: "StreamHub",
   brandTag: "IPTV",
   nav_home: "Home",
