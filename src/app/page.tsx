@@ -9,6 +9,7 @@ import { fetchFixtures } from "@/lib/football";
 import { t, type Lang } from "@/lib/i18n";
 import Rail from "@/components/Rail";
 import LiveStatus from "@/components/LiveStatus";
+import ContinueWatching from "@/components/ContinueWatching";
 import ItemCard from "@/components/ItemCard";
 import { KindBadge, LicenseBadge } from "@/components/Badges";
 
@@ -109,6 +110,8 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      <ContinueWatching lang={lang} />
 
       <Rail title={t(lang, "home_live_now")} href="/live" items={live.items} lang={lang} />
       <Rail title={t(lang, "home_movies")} href="/movies" items={movies.items} lang={lang} />

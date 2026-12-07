@@ -5,6 +5,13 @@ export const LANGS: Lang[] = ["ar", "en"];
 type Dict = Record<string, string>;
 
 const ar: Dict = {
+  remaining: "متبقي",
+  speed: "السرعة",
+  normal: "عادي",
+  resumed_from: "استُكمل من",
+  start_over: "من البداية",
+  continue_watching: "متابعة المشاهدة",
+  continue_watching_empty: "لسه ما بدأتش أي عمل - افتح أي فيلم أو مسلسل وارجع هنا لتكمل من حيث توقفت.",
   nav_new: "جديد",
   external_badge: "رابط رسمي",
   external_note: "هذا العمل متاح على الخدمة الرسمية للناشر، ولا يُبثّ داخل ستريم هَب.",
@@ -203,6 +210,13 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  remaining: "left",
+  speed: "Speed",
+  normal: "Normal",
+  resumed_from: "Resumed from",
+  start_over: "Start over",
+  continue_watching: "Continue watching",
+  continue_watching_empty: "Nothing started yet - open a movie or series and come back here to pick up where you left off.",
   nav_new: "New",
   external_badge: "Official link",
   external_note: "This title is available on the publisher's official service and is not streamed inside StreamHub.",

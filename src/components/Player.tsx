@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
 import { t, type Lang } from "@/lib/i18n";
+import { clearProgress, getProgress, getRate, saveProgress, setRate as persistRate } from "@/lib/local";
 
 type Level = { height: number; bitrate: number; index: number };
 
@@ -12,12 +13,14 @@ export default function Player({
   lang,
   isLive,
   title,
+  item,
 }: {
   src: string;
   poster?: string | null;
   lang: Lang;
   isLive: boolean;
   title: string;
+  item?: { id: string; title: string; poster: string | null; section: string };
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
@@ -42,7 +45,15 @@ export default function Player({
   const [subTracks, setSubTracks] = useState<Array<{ name: string; lang?: string }>>([]);
   const [subIndex, setSubIndex] = useState(-1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [menu, setMenu] = useState<null | "quality" | "audio" | "subs">(null);
+  const [menu, setMenu] = useState<null | "quality" | "audio" | "subs" | "speed">(null);
+  const [rate, setRateState] = useState(1);
+  const [resumedFrom, setResumedFrom] = useState(0);
+  const saveAt = useRef(0);
+  const resumeDone = useRef(false);
+
+  useEffect(() => {
+    setRateState(getRate());
+  }, []);
 
   const nudgeControls = useCallback(() => {
     setShowControls(true);
@@ -138,11 +149,37 @@ export default function Player({
       if (video.buffered.length) {
         setBuffered(video.buffered.end(video.buffered.length - 1));
       }
+      if (item && !isLive && Number.isFinite(video.duration) && video.duration > 0) {
+        const now = Date.now();
+        if (now - saveAt.current > 5000) {
+          saveAt.current = now;
+          saveProgress({
+            id: item.id,
+            title: item.title,
+            poster: item.poster,
+            section: item.section,
+            at: now,
+            position: video.currentTime,
+            duration: video.duration,
+            updatedAt: now,
+          });
+        }
+      }
     };
     const onMeta = () => {
-      setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+      const total = Number.isFinite(video.duration) ? video.duration : 0;
+      setDuration(total);
       setReady(true);
       setLoading(false);
+      video.playbackRate = getRate();
+      if (item && !isLive && !resumeDone.current) {
+        resumeDone.current = true;
+        const saved = getProgress().find((p) => p.id === item.id);
+        if (saved && total > 0 && saved.position > 30 && saved.position < total - 30) {
+          video.currentTime = saved.position;
+          setResumedFrom(saved.position);
+        }
+      }
     };
     const onWaiting = () => setLoading(true);
     const onPlaying = () => {
@@ -249,6 +286,14 @@ export default function Player({
     setMenu(null);
   }
 
+  function changeRate(value: number) {
+    const video = videoRef.current;
+    if (video) video.playbackRate = value;
+    setRateState(value);
+    persistRate(value);
+    setMenu(null);
+  }
+
   function changeSub(index: number) {
     setSubIndex(index);
     const hls = hlsRef.current;
@@ -338,6 +383,26 @@ export default function Player({
             <span className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-violet-400" />
             <span className="text-xs font-semibold text-white/80">{t(lang, "loading_stream")}</span>
           </div>
+        </div>
+      )}
+
+      {resumedFrom > 0 && (
+        <div className="absolute start-3 top-3 z-30 flex items-center gap-2 rounded-lg bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-white/90">
+          <span>{t(lang, "resumed_from")} {fmt(resumedFrom)}</span>
+          <button
+            className="rounded bg-white/15 px-1.5 py-0.5"
+            onClick={() => {
+              const video = videoRef.current;
+              if (video) video.currentTime = 0;
+              if (item) clearProgress(item.id);
+              setResumedFrom(0);
+            }}
+          >
+            {t(lang, "start_over")}
+          </button>
+          <button className="px-1 text-white/60" onClick={() => setResumedFrom(0)} aria-label="close">
+            ×
+          </button>
         </div>
       )}
 
@@ -464,6 +529,13 @@ export default function Player({
                 onClick={() => setMenu(menu === "subs" ? null : "subs")}
               />
             )}
+            {!isLive && (
+              <MenuButton
+                label={rate === 1 ? t(lang, "speed") : `${rate}x`}
+                active={menu === "speed"}
+                onClick={() => setMenu(menu === "speed" ? null : "speed")}
+              />
+            )}
             <button
               onClick={toggleFullscreen}
               className="rounded-lg p-2 hover:bg-white/10"
@@ -507,6 +579,15 @@ export default function Player({
                   {track.lang ? ` (${track.lang})` : ""}
                 </MenuItem>
               ))}
+            {menu === "speed" && (
+              <>
+                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => (
+                  <MenuItem key={value} active={rate === value} onClick={() => changeRate(value)}>
+                    {value === 1 ? `${t(lang, "normal")} (1x)` : `${value}x`}
+                  </MenuItem>
+                ))}
+              </>
+            )}
             {menu === "subs" && (
               <>
                 <MenuItem active={subIndex === -1} onClick={() => changeSub(-1)}>

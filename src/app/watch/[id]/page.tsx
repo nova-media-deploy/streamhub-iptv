@@ -59,6 +59,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
             lang={lang}
             isLive={item.kind === "live"}
             title={title}
+            item={{ id: item.id, title, poster: item.poster, section: item.section }}
           />
         )}
 
