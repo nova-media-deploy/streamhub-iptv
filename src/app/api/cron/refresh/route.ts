@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureDb, getSetting } from "@/lib/db";
-import { runAutoRefresh, refreshNewCatalogue } from "@/lib/refresh";
+import { runAutoRefresh, refreshNewCatalogue, refreshAnimeCatalogue } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -13,6 +13,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
+    if (req.nextUrl.searchParams.get("only") === "anime") {
+      const started = Date.now();
+      const anime = await refreshAnimeCatalogue();
+      return NextResponse.json({ ok: true, mode: "anime", ...anime, ms: Date.now() - started });
+    }
     if (req.nextUrl.searchParams.get("only") === "new") {
       const started = Date.now();
       const upcoming = await refreshNewCatalogue();

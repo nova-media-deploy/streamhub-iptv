@@ -10,6 +10,7 @@ import { fetchFixtures } from "./football";
 import { filterFreeToAir } from "./fta";
 import { enrichFromTvmaze } from "./tvmaze";
 import { refreshUpcoming } from "./upcoming";
+import { refreshAnime } from "./anime";
 
 export type RefreshOutcome = {
   ok: boolean;
@@ -201,6 +202,14 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
 export async function refreshNewCatalogue(): Promise<{ imported: number; updated: number }> {
   try {
     return await refreshUpcoming();
+  } catch {
+    return { imported: 0, updated: 0 };
+  }
+}
+
+export async function refreshAnimeCatalogue(): Promise<{ imported: number; updated: number }> {
+  try {
+    return await refreshAnime();
   } catch {
     return { imported: 0, updated: 0 };
   }
