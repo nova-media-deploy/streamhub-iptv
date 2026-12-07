@@ -13,6 +13,7 @@ type Show = {
   webChannel?: { name?: string } | null;
   image?: { original?: string; medium?: string } | null;
   summary?: string | null;
+  type?: string | null;
 };
 
 type Episode = {
@@ -105,8 +106,10 @@ export async function refreshUpcoming(): Promise<{ imported: number; updated: nu
     return rank(a.airdate) - rank(b.airdate);
   });
 
-  // Only shows that actually look like real releases with artwork or a summary.
+  // Skip daily news, talk and panel shows: they air every day and are not releases.
+  const NOT_A_RELEASE = new Set(["News", "Talk Show", "Panel Show", "Sports", "Award Show"]);
   const chosen = picked
+    .filter((row) => !NOT_A_RELEASE.has(row.show.type ?? ""))
     .filter((row) => row.show.image?.original || row.show.image?.medium || row.show.summary)
     .slice(0, 60);
 
