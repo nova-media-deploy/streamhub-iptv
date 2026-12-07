@@ -100,6 +100,10 @@ const ar: Dict = {
   football_kickoff: "الانطلاق",
   football_score: "النتيجة",
   football_official: "الجهة الرسمية",
+  broadcaster: "النقل الرسمي",
+  broadcaster_unknown: "لم يُعلن بعد",
+  broadcaster: "Official broadcaster",
+  broadcaster_unknown: "Not announced yet",
   football_watch_official: "شاهد من القناة الرسمية",
   football_note:
     "الموقع يعرض مواعيد المباريات فقط ولا يبث مباريات غير مرخّصة. شاهد من الناقل الرسمي في بلدك.",
