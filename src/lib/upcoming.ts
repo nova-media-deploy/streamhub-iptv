@@ -149,6 +149,17 @@ export async function refreshUpcoming(): Promise<{ imported: number; updated: nu
     else imported += 1;
   }
 
+  // Retire anything that is no longer part of the current window (old runs, daily shows).
+  const keep = chosen.map((row) => `new:${row.show.id}`);
+  if (keep.length) {
+    await q(
+      `update items set is_active = false, updated_at = now()
+        where provider = 'tvmaze' and section = 'new' and is_active = true
+          and not (external_id = any($1::text[]))`,
+      [keep]
+    );
+  }
+
   await setSetting("upcoming_refreshed_at", new Date().toISOString());
   return { imported, updated };
 }
