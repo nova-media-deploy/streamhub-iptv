@@ -18,7 +18,7 @@ type Overview = {
   };
 };
 
-type Tab = "sources" | "channels" | "health" | "library";
+type Tab = "sources" | "channels" | "health" | "library" | "security";
 
 export default function AdminDashboard({ lang }: { lang: Lang }) {
   const router = useRouter();
@@ -30,6 +30,9 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [newLink, setNewLink] = useState<string | null>(null);
+  const [tokens, setTokens] = useState<Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }>>([]);
 
   const [form, setForm] = useState({
     name: "",
@@ -72,6 +75,10 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (tab === "security") loadTokens();
+  }, [tab]);
 
   useEffect(() => {
     if (tab === "channels") loadItems(itemQuery);
@@ -183,6 +190,34 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     });
   }
 
+  async function createLink() {
+    await run("link", async () => {
+      const res = await fetch("/api/admin/tokens", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label: "login link" }) });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) throw new Error(json.error || t(lang, "error_generic"));
+      setNewLink(json.url);
+      await loadTokens();
+    });
+  }
+
+  async function loadTokens() {
+    const res = await fetch("/api/admin/tokens", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { tokens: Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }> };
+    setTokens(json.tokens ?? []);
+  }
+
+  async function revokeLinks() {
+    if (!window.confirm(t(lang, "admin_delete_confirm"))) return;
+    await run("revoke", async () => {
+      const res = await fetch("/api/admin/tokens", { method: "DELETE" });
+      const json = (await res.json()) as { revoked: number };
+      setNewLink(null);
+      setMessage(`${t(lang, "admin_done")}: ${json.revoked}`);
+      await loadTokens();
+    });
+  }
+
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
     router.replace("/admin/login");
@@ -194,6 +229,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     { key: "channels", label: t(lang, "admin_tab_channels") },
     { key: "health", label: t(lang, "admin_tab_health") },
     { key: "library", label: t(lang, "admin_tab_library") },
+    { key: "security", label: t(lang, "admin_tab_security") },
   ];
 
   const card = "rounded-2xl border border-[color:var(--color-line)] bg-[color:var(--color-ink-850)] p-4";
@@ -502,6 +538,37 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "security" && (
+        <div className={card}>
+          <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_tokens")}</h2>
+          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_link_hint")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={createLink} disabled={busy === "link"} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
+              {busy === "link" ? t(lang, "admin_working") : t(lang, "admin_new_link")}
+            </button>
+            <button onClick={revokeLinks} disabled={busy === "revoke"} className="rounded-xl border border-rose-500/40 px-4 py-2 text-xs font-extrabold text-rose-300">
+              {t(lang, "admin_revoke_links")}
+            </button>
+          </div>
+          {newLink && (
+            <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+              <p className="mb-1 text-[11px] font-bold text-emerald-200">{t(lang, "admin_link_once")}</p>
+              <code className="block break-all text-[11px] text-white">{newLink}</code>
+            </div>
+          )}
+          <div className="mt-4 space-y-1 text-[11px] text-slate-300">
+            {tokens.map((tk) => (
+              <div key={tk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                <span>{new Date(tk.createdAt).toLocaleString("ar-EG")}</span>
+                <span className={tk.revokedAt ? "text-rose-300" : "text-emerald-300"}>
+                  {tk.revokedAt ? "revoked" : tk.lastUsedAt ? `used ${new Date(tk.lastUsedAt).toLocaleString("ar-EG")}` : "unused"}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       )}

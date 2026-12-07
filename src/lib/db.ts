@@ -107,6 +107,15 @@ create index if not exists items_section_idx on items(section) where is_active;
 create index if not exists items_url_hash_idx on items(url_hash);
 create index if not exists items_source_idx on items(source_id);
 
+create table if not exists admin_tokens (
+  id uuid primary key default gen_random_uuid(),
+  label text,
+  token_hash text not null unique,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at timestamptz
+);
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,
