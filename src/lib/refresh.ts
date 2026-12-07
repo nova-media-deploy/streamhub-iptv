@@ -114,8 +114,12 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
   let droppedByFilter = 0;
   if (source.filter_mode === "fta") {
     const filtered = filterFreeToAir(entries);
-    // every channel from a public list belongs on the live page; the group stays as its category
-    entries = filtered.kept.map((e) => ({ ...e, section: e.kind === "live" ? "live" : e.section }));
+    // live channels keep their inferred section (sport, news, wrestling...) and the live
+    // page lists every live-kind item regardless of section
+    entries = filtered.kept.map((e) => ({
+      ...e,
+      section: e.kind === "live" ? sectionFromGroup(e.group, e.title) : e.section,
+    }));
     droppedByFilter = filtered.dropped;
   }
 

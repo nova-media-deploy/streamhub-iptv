@@ -26,7 +26,7 @@ export default async function HomePage() {
   });
 
   const [live, movies, series, anime, news, sports, wrestling, upcoming] = await Promise.all([
-    listItems({ section: "live", limit: 14, sort: "working" }),
+    listItems({ kind: "live", limit: 14, sort: "working" }),
     listItems({ section: "movies", limit: 14 }),
     listItems({ section: "series", limit: 14 }),
     listItems({ section: "anime", limit: 14 }),

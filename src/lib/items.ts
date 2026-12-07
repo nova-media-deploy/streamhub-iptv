@@ -12,6 +12,7 @@ export type ListParams = {
   offset?: number;
   ids?: string[];
   providers?: string[];
+  kind?: "live" | "vod";
   activeOnly?: boolean;
 };
 
@@ -50,6 +51,10 @@ export async function listItems(params: ListParams): Promise<{ items: Item[]; to
   if (params.ids && params.ids.length) {
     values.push(params.ids);
     where.push(`id = any($${values.length}::uuid[])`);
+  }
+  if (params.kind) {
+    values.push(params.kind);
+    where.push(`kind = $${values.length}`);
   }
   if (params.providers && params.providers.length) {
     values.push(params.providers);

@@ -45,7 +45,7 @@ export default async function SectionPage({
   await ensureDb();
   const [{ items, total }, { countries, languages }] = await Promise.all([
     listItems({
-      section,
+      ...(section === "live" ? { kind: "live" as const } : { section }),
       q: typeof sp.q === "string" ? sp.q : undefined,
       country: typeof sp.country === "string" ? sp.country : undefined,
       language: typeof sp.language === "string" ? sp.language : undefined,
