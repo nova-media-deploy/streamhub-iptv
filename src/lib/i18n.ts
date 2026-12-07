@@ -5,6 +5,7 @@ export const LANGS: Lang[] = ["ar", "en"];
 type Dict = Record<string, string>;
 
 const ar: Dict = {
+  wrestling_official_schedules: "جداول الأحداث الرسمية:",
   prev_page: "السابق",
   next_page: "التالي",
   seasons_episodes: "المواسم والحلقات",
@@ -218,6 +219,7 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  wrestling_official_schedules: "Official event schedules:",
   prev_page: "Previous",
   next_page: "Next",
   seasons_episodes: "Seasons and episodes",

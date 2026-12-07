@@ -12,3 +12,23 @@ export function subPattern(key: string | undefined): string | undefined {
   if (!key) return undefined;
   return SPORTS_SUBS.find((s) => s.key === key)?.pattern;
 }
+
+export const WRESTLING_PROMOS: SubSection[] = [
+  { key: "wwe", ar: "WWE", en: "WWE", pattern: "(wwe)" },
+  { key: "aew", ar: "AEW", en: "AEW", pattern: "(aew|all elite)" },
+  { key: "njpw", ar: "NJPW", en: "NJPW", pattern: "(njpw|new japan)" },
+  { key: "tna", ar: "TNA", en: "TNA", pattern: "(tna|impact)" },
+  { key: "roh", ar: "ROH", en: "ROH", pattern: "(roh|ring of honor)" },
+  { key: "mlw", ar: "MLW", en: "MLW", pattern: "(mlw|major league)" },
+];
+
+export const WRESTLING_OFFICIAL = [
+  { ar: "جدول أحداث WWE", en: "WWE events", url: "https://www.wwe.com/events" },
+  { ar: "جدول أحداث AEW", en: "AEW events", url: "https://www.allelitewrestling.com/aew-events" },
+  { ar: "جدول أحداث NJPW", en: "NJPW schedule", url: "https://www.njpw1972.com/schedule/" },
+];
+
+export function promoPattern(key: string | undefined): string | undefined {
+  if (!key) return undefined;
+  return WRESTLING_PROMOS.find((p) => p.key === key)?.pattern;
+}

@@ -9,7 +9,7 @@ import { t, type Lang } from "@/lib/i18n";
 import ItemCard from "@/components/ItemCard";
 import Filters from "@/components/Filters";
 import LiveStatus from "@/components/LiveStatus";
-import { SPORTS_SUBS, subPattern } from "@/lib/subsections";
+import { SPORTS_SUBS, subPattern, WRESTLING_PROMOS, promoPattern, WRESTLING_OFFICIAL } from "@/lib/subsections";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ export default async function SectionPage({
   const [{ items, total }, { countries, languages }] = await Promise.all([
     listItems({
       ...(section === "live" ? { kind: "live" as const } : { section }),
-      match: subPattern(sub),
+      match: section === "sports" ? subPattern(sub) : section === "wrestling" ? promoPattern(sub) : undefined,
       q: typeof sp.q === "string" ? sp.q : undefined,
       country: typeof sp.country === "string" ? sp.country : undefined,
       language: typeof sp.language === "string" ? sp.language : undefined,
@@ -90,6 +90,40 @@ export default async function SectionPage({
               </Link>
             ))}
           </div>
+        )}
+
+        {section === "wrestling" && (
+          <>
+            <div className="mb-4 flex flex-wrap gap-2">
+              <Link href="/wrestling" className={`chip ${!sub ? "active" : ""}`} aria-current={!sub ? "page" : undefined}>
+                {t(lang, "all")}
+              </Link>
+              {WRESTLING_PROMOS.map((item) => (
+                <Link
+                  key={item.key}
+                  href={`/wrestling?sub=${item.key}`}
+                  className={`chip ${sub === item.key ? "active" : ""}`}
+                  aria-current={sub === item.key ? "page" : undefined}
+                >
+                  {lang === "ar" ? item.ar : item.en}
+                </Link>
+              ))}
+            </div>
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--color-line)] bg-white/[0.03] px-3 py-2">
+              <span className="text-xs font-bold text-slate-300">{t(lang, "wrestling_official_schedules")}</span>
+              {WRESTLING_OFFICIAL.map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-xs font-bold text-violet-300 hover:text-violet-200"
+                >
+                  {lang === "ar" ? link.ar : link.en} ↗
+                </a>
+              ))}
+            </div>
+          </>
         )}
 
         <Filters lang={lang} countries={countries} languages={languages} />
