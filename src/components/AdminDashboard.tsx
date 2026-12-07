@@ -37,6 +37,10 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [newInvite, setNewInvite] = useState<{ code: string; url: string } | null>(null);
   const [invites, setInvites] = useState<Array<{ id: string; label: string | null; createdAt: string; redeemedAt: string | null; revokedAt: string | null; sessionId: string | null }>>([]);
   const [tokens, setTokens] = useState<Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }>>([]);
+  const [guestLabel, setGuestLabel] = useState("");
+  const [guestDays, setGuestDays] = useState("");
+  const [newGuest, setNewGuest] = useState<{ url: string } | null>(null);
+  const [guests, setGuests] = useState<Array<{ id: string; label: string | null; path: string; createdAt: string; boundAt: string | null; lastSeenAt: string | null; openCount: number; revokedAt: string | null; expiresAt: string | null; distinctIps: number; distinctUas: number; flagged: boolean }>>([]);
 
   const [form, setForm] = useState({
     name: "",
@@ -84,6 +88,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     if (tab === "security") {
       loadTokens();
       loadInvites();
+      loadGuests();
     }
   }, [tab]);
 
@@ -238,6 +243,44 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     await run(`invite-revoke-${id}`, async () => {
       await fetch(`/api/admin/invites?id=${id}`, { method: "DELETE" });
       await loadInvites();
+    });
+  }
+
+  async function loadGuests() {
+    const res = await fetch("/api/admin/guests", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { links: Array<{ id: string; label: string | null; path: string; createdAt: string; boundAt: string | null; lastSeenAt: string | null; openCount: number; revokedAt: string | null; expiresAt: string | null; distinctIps: number; distinctUas: number; flagged: boolean }> };
+    setGuests(json.links ?? []);
+  }
+
+  async function createGuest() {
+    await run("guest", async () => {
+      const days = Number(guestDays);
+      const res = await fetch("/api/admin/guests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: guestLabel,
+          expiresInHours: Number.isFinite(days) && days > 0 ? days * 24 : null,
+        }),
+      });
+      const json = (await res.json()) as { link?: { url: string }; error?: string };
+      if (!res.ok || !json.link) throw new Error(json.error || t(lang, "error_generic"));
+      setNewGuest({ url: json.link.url });
+      setGuestLabel("");
+      setGuestDays("");
+      await loadGuests();
+    });
+  }
+
+  async function guestAction(id: string, action: "revoke" | "reset") {
+    await run(`guest-${action}-${id}`, async () => {
+      await fetch(`/api/admin/guests/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      await loadGuests();
     });
   }
 
@@ -601,6 +644,55 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
               <code className="block break-all text-[11px] text-white">{newLink}</code>
             </div>
           )}
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
+            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_guests")}</h3>
+            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_guests_hint")}</p>
+            <div className="flex flex-wrap items-end gap-2">
+              <input className={`${input} max-w-[200px]`} placeholder={t(lang, "admin_invite_label")} value={guestLabel} onChange={(e) => setGuestLabel(e.target.value)} />
+              <input className={`${input} max-w-[140px]`} placeholder={t(lang, "admin_invite_hours")} value={guestDays} onChange={(e) => setGuestDays(e.target.value)} inputMode="numeric" />
+              <button onClick={createGuest} disabled={busy === "guest"} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
+                {busy === "guest" ? t(lang, "admin_working") : t(lang, "admin_create_guest")}
+              </button>
+            </div>
+            {newGuest && (
+              <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <p className="mb-1 text-[11px] font-bold text-emerald-200">{t(lang, "admin_guest_once")}</p>
+                <code className="block break-all text-[11px] text-white">{newGuest.url}</code>
+              </div>
+            )}
+            <div className="mt-3 space-y-1 text-[11px] text-slate-300">
+              {guests.map((g) => (
+                <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="text-slate-200">{g.label || "—"}</span>
+                  <span className={g.revokedAt ? "text-rose-300" : g.boundAt ? "text-emerald-300" : "text-amber-300"}>
+                    {g.revokedAt
+                      ? t(lang, "admin_invite_revoked")
+                      : g.boundAt
+                        ? `${t(lang, "admin_guest_bound")} ${new Date(g.boundAt).toLocaleString("ar-EG")}`
+                        : t(lang, "admin_guest_unbound")}
+                  </span>
+                  <span className="text-slate-500">
+                    {g.lastSeenAt ? `${t(lang, "admin_guest_seen")} ${new Date(g.lastSeenAt).toLocaleString("ar-EG")}` : "—"}
+                    {g.openCount ? ` · ${g.openCount}` : ""}
+                    {g.flagged ? ` · ⚠ ${t(lang, "admin_guest_flagged")} (${g.distinctIps} IP / ${g.distinctUas} UA)` : ""}
+                  </span>
+                  <span className="flex gap-1">
+                    {!g.revokedAt && (
+                      <>
+                        <button onClick={() => guestAction(g.id, "reset")} disabled={busy === `guest-reset-${g.id}`} className="rounded-lg border border-amber-500/40 px-2 py-1 text-[11px] font-bold text-amber-300">
+                          {t(lang, "admin_guest_reset")}
+                        </button>
+                        <button onClick={() => guestAction(g.id, "revoke")} disabled={busy === `guest-revoke-${g.id}`} className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300">
+                          {t(lang, "admin_revoke_invite")}
+                        </button>
+                      </>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
             <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_invites")}</h3>
             <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_invites_hint")}</p>
