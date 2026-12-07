@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureDb } from "@/lib/db";
+import { absolute } from "@/lib/url";
 import { isAdmin } from "@/lib/auth";
 import { createInvite, listInvites, revokeInvite } from "@/lib/invites";
 
@@ -23,12 +24,11 @@ export async function POST(req: NextRequest) {
       ? Math.min(body.expiresInHours, 24 * 90)
       : null;
   const created = await createInvite(body.label?.trim() || null, hours);
-  const origin = req.nextUrl.origin;
   return NextResponse.json({
     ok: true,
     id: created.id,
     code: created.code,
-    url: `${origin}/guest?c=${encodeURIComponent(created.code)}`,
+    url: absolute(req, `/guest?c=${encodeURIComponent(created.code)}`),
   });
 }
 

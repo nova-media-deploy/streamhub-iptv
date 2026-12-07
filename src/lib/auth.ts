@@ -5,6 +5,7 @@ import { getSetting, q1 } from "./db";
 
 const COOKIE = "sh_admin";
 const MAX_AGE = 7 * 24 * 60 * 60;
+export const GUEST_SESSION_MAX_AGE = 365 * 24 * 60 * 60;
 
 async function secret(): Promise<string> {
   const s = await getSetting("session_secret");
@@ -28,12 +29,13 @@ export async function verifyLogin(username: string, password: string): Promise<b
 export async function createSession(
   username: string,
   role: "admin" | "guest" = "admin",
-  sessionId?: string
+  sessionId?: string,
+  maxAgeSeconds: number = MAX_AGE
 ): Promise<void> {
   const key = await secret();
   const sid = sessionId ?? crypto.randomBytes(12).toString("hex");
   const payload = Buffer.from(
-    JSON.stringify({ u: username, r: role, sid, exp: Date.now() + MAX_AGE * 1000 })
+    JSON.stringify({ u: username, r: role, sid, exp: Date.now() + maxAgeSeconds * 1000 })
   ).toString("base64url");
   const token = `${payload}.${sign(payload, key)}`;
   (await cookies()).set(COOKIE, token, {
@@ -41,7 +43,7 @@ export async function createSession(
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: MAX_AGE,
+    maxAge: maxAgeSeconds,
   });
 }
 

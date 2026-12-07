@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { isAdmin } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { ensureDb } from "@/lib/db";
 import { t, type Lang } from "@/lib/i18n";
 import LoginForm from "@/components/LoginForm";
@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
   await ensureDb();
-  if (await isAdmin()) redirect("/admin");
+  const session = await getSession();
+  if (session?.role === "admin") redirect("/admin");
+  if (session?.role === "guest") redirect("/");
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
 

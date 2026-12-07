@@ -128,6 +128,34 @@ create table if not exists guest_invites (
   revoked_at timestamptz
 );
 
+create table if not exists guest_links (
+  id uuid primary key default gen_random_uuid(),
+  label text,
+  token text not null,
+  token_hash text not null unique,
+  kind text not null default 'device',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz,
+  bound_device_hash text,
+  bound_at timestamptz,
+  last_seen_at timestamptz,
+  last_ip text,
+  open_count integer not null default 0,
+  reset_count integer not null default 0,
+  last_ua text,
+  revoked_at timestamptz
+);
+
+create table if not exists guest_link_seen (
+  link_id uuid not null,
+  ip text,
+  ua text,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  hits integer not null default 1,
+  primary key (link_id, ip, ua)
+);
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,

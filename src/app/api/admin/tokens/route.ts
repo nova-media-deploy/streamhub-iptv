@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureDb } from "@/lib/db";
+import { absolute } from "@/lib/url";
 import { isAdmin } from "@/lib/auth";
 import { createAdminToken, listAdminTokens, revokeAllAdminTokens } from "@/lib/tokens";
 
@@ -17,8 +18,7 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { label?: string };
   const created = await createAdminToken(body.label || "login link");
   const path = `/admin/enter?t=${created.token}`;
-  const origin = req.nextUrl.origin;
-  return NextResponse.json({ ok: true, path, url: `${origin}${path}`, id: created.id });
+  return NextResponse.json({ ok: true, path, url: absolute(req, path), id: created.id });
 }
 
 export async function DELETE() {

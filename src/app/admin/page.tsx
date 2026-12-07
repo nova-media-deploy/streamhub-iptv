@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ensureDb } from "@/lib/db";
-import { isAdmin } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { t, type Lang } from "@/lib/i18n";
 import AdminDashboard from "@/components/AdminDashboard";
 
@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   await ensureDb();
-  if (!(await isAdmin())) redirect("/admin/login");
+  const session = await getSession();
+  if (!session) redirect("/admin/login");
+  if (session.role !== "admin") redirect("/");
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
 
