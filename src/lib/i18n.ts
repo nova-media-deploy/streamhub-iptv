@@ -297,6 +297,8 @@ const en: Dict = {
   football_watch_official: "Watch on the official broadcaster",
   football_note:
     "StreamHub lists fixtures only and does not stream unlicensed matches. Watch on the official broadcaster in your country.",
+  broadcaster_note:
+    "The broadcaster appears when the free data source provides it; otherwise it reads not announced, with the league official site link.",
   football_empty: "No matches in this window.",
   footer_note:
     "StreamHub shows only official free streams and openly licensed content. Add your own licensed sources from the admin dashboard.",
