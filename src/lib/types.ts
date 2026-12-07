@@ -48,6 +48,7 @@ export type Item = {
   is_active: boolean;
   sort_weight: number;
   created_at: string;
+  source_name?: string | null;
 };
 
 export type Source = {

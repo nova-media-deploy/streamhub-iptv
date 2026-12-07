@@ -19,7 +19,8 @@ export type ListParams = {
 
 const COLS = `id, source_id, provider, external_id, title, title_ar, section, kind, stream_url,
   page_url, poster, description, year, country, language, group_title, license, is_demo,
-  url_hash, status, last_checked_at, last_ok_at, check_error, is_active, sort_weight, created_at`;
+  url_hash, status, last_checked_at, last_ok_at, check_error, is_active, sort_weight, created_at,
+  (select s.name from sources s where s.id = items.source_id) as source_name`;
 
 export async function listItems(params: ListParams): Promise<{ items: Item[]; total: number }> {
   const where: string[] = [];

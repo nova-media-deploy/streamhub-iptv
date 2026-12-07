@@ -71,6 +71,11 @@ export default function ItemCard({
             .filter(Boolean)
             .join(" • ") || t(lang, "source")}
         </p>
+        {item.source_name && (
+          <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">
+            {t(lang, "source")}: {item.source_name}
+          </p>
+        )}
       </div>
     </Link>
   );

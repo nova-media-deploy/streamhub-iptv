@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
              partition by lower(btrim(regexp_replace(regexp_replace(title,
                '\\s*[\\(\\[]?(1080p|720p|576p|540p|480p|360p|4k|uhd|fhd|hd|sd)[\\)\\]]?', '', 'gi'),
                '\\s*[\\(\\[](geo-blocked|not 24/7|not 24-7)[\\)\\]]', '', 'gi')))
-             order by (status = 'ok') desc, is_active desc, created_at asc
+             order by last_ok_at desc nulls last, (status = 'ok') desc, is_active desc, created_at asc
            ) as rn
            from items where kind = 'live'
          )

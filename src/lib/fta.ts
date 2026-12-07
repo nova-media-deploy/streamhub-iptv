@@ -46,6 +46,7 @@ const BLOCKED: RegExp[] = [
   /\bpeacock\b/i,
   /\bapple\s*tv\b/i,
   /\bmax\s*(original|hd\s*premium)\b/i,
+  /\b5\s*(sport|plus|max|gold|live|stars)\b/i,
   /\b(canal\+?\s*sport|movistar\s*plus|sky\s*sport\s*(f1|football|main\s*event))/i,
 ];
 
@@ -66,7 +67,7 @@ const REVIEW: RegExp[] = [
  * Used as a query-time guard and for purging rows imported before the list grew,
  * so a name blocked today cannot stay visible just because it was imported earlier.
  */
-export const BLOCKED_SQL = String.raw`\y(be\s*in|bein|ssc|osn|shahid|starz|showtime|dazn|espn|canal\s*\+|sky\s*(sport|cinema|calcio|bundesliga|premier)|mbc\s*(drama|action|masr\s*2|bollywood|max|plus|variety|5)|netflix|disney|prime\s*video|hbo|ppv|vip|premium|pay\s*per\s*view|subscription|iflix|viu|tod|starzplay|watch\s*it|jadwal|wwe\s*network|super\s*sport|sport\s*tv\s*[0-9]*|sporttv|tnt\s*sports?|fox\s*sports?|eleven\s*sports?|arena\s*sport|viaplay|antena\s*play|eurosport|tivibu|digiturk|d-?\s*smart|peacock|apple\s*tv|max\s*(original|hd\s*premium)|movistar\s*plus)\y`;
+export const BLOCKED_SQL = String.raw`\y(be\s*in|bein|ssc|osn|shahid|starz|showtime|dazn|espn|canal\s*\+|sky\s*(sport|cinema|calcio|bundesliga|premier)|mbc\s*(drama|action|masr\s*2|bollywood|max|plus|variety|5)|netflix|disney|prime\s*video|hbo|ppv|vip|premium|pay\s*per\s*view|subscription|iflix|viu|tod|starzplay|watch\s*it|jadwal|wwe\s*network|super\s*sport|sport\s*tv\s*[0-9]*|sporttv|tnt\s*sports?|fox\s*sports?|eleven\s*sports?|arena\s*sport|viaplay|antena\s*play|eurosport|tivibu|digiturk|d-?\s*smart|peacock|apple\s*tv|max\s*(original|hd\s*premium)|movistar\s*plus|5\s*(sport|plus|max|gold|live|stars))\y`;
 
 export function isBlockedChannel(name: string, group: string | null): boolean {
   const haystack = `${name} ${group ?? ""}`;
