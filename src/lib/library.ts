@@ -234,6 +234,20 @@ export async function refreshLibrarySection(
     const curated = await importCuratedClassics();
     imported += curated.imported;
     updated += curated.updated;
+    // one entry per film: keep the curated copy, retire collection duplicates
+    await q(
+      `update items set is_active = false, updated_at = now()
+        where id in (
+          select id from (
+            select id, row_number() over (
+              partition by lower(regexp_replace(title, '[^a-zA-Z0-9]', '', 'g'))
+              order by (external_id like 'movies-curated:%') desc, updated_at desc
+            ) as rn
+            from items
+            where provider = 'archive' and section = 'movies' and is_active = true
+          ) ranked where rn > 1
+        )`
+    );
   }
 
   await setSetting(`library_refresh_${section}`, new Date().toISOString());
