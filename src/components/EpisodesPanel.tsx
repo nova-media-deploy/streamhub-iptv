@@ -62,16 +62,6 @@ export default function EpisodesPanel({ itemId, lang }: { itemId: string; lang: 
           </div>
         ))}
       </div>
-      {guide.officialUrl && (
-        <a
-          href={guide.officialUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="mt-3 inline-block rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500"
-        >
-          {t(lang, "watch_official")}
-        </a>
-      )}
     </section>
   );
 }
