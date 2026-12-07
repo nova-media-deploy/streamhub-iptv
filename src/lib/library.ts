@@ -25,7 +25,7 @@ const CURATED_BLOCK: RegExp[] = [
   /striptease/i, /burlesque/i, /go-?go dancer/i, /stag film/i,
   /\bnaked\b/i, /\bsex\b/i, /reefer/i, /prehistoric women/i,
   /bloody pit/i, /concentration camp/i, /sobibor/i, /holocaust/i,
-  /dinosaur infestation/i, /\bdr\.\s*sex\b/i, /\bmarihuana\b/i,
+  /dinosaur infestation/i, /\btrailer\b/i, /\bteaser\b/i, /\bsample\b/i, /\bdr\.\s*sex\b/i, /\bmarihuana\b/i,
 ];
 
 /**
@@ -305,6 +305,16 @@ async function importCuratedClassics(): Promise<{ imported: number; updated: num
       `select id from items where provider = 'archive' and external_id = $1 limit 1`,
       [`movies-curated:${item.identifier}`]
     );
+    if (!existing.length) {
+      const duplicate = await q<{ id: string }>(
+        `select id from items
+          where section = 'movies' and is_active = true and provider = 'archive'
+            and lower(regexp_replace(title, '[^a-zA-Z0-9 ]', '', 'g')) like $1
+          limit 1`,
+        [`%${item.title.toLowerCase().replace(/[^a-z0-9 ]/g, "").slice(0, 28)}%`]
+      );
+      if (duplicate.length) continue;
+    }
     await q(
       `insert into items
         (provider, external_id, title, section, kind, stream_url, page_url, poster, description,
