@@ -253,7 +253,7 @@ export const SEED_SOURCES: SeedSource[] = [
   {
     key: "iptvorg-gb",
     name: "IPTV-org · United Kingdom",
-    url: "https://iptv-org.github.io/iptv/countries/gb.m3u",
+    url: "https://iptv-org.github.io/iptv/countries/uk.m3u",
     note: "قنوات بريطانيا المفتوحة (بث حر)؛ القنوات الرياضية المفتوحة فيها تروح لقسم الرياضة تلقائياً.",
     section: "live",
   },
