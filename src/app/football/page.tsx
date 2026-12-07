@@ -25,6 +25,7 @@ export default async function FootballPage() {
     <div className="mx-auto max-w-5xl px-4 py-6">
       <h1 className="text-2xl font-extrabold text-white md:text-3xl">{t(lang, "nav_football")}</h1>
       <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "football_note")}</p>
+      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">{t(lang, "broadcaster_note")}</p>
 
       {!payload || payload.days.every((d) => d.fixtures.length === 0) ? (
         <div className="glass mt-6 rounded-2xl p-6 text-sm text-slate-300">
