@@ -5,6 +5,8 @@ export const LANGS: Lang[] = ["ar", "en"];
 type Dict = Record<string, string>;
 
 const ar: Dict = {
+  prev_page: "السابق",
+  next_page: "التالي",
   seasons_episodes: "المواسم والحلقات",
   seasons: "مواسم",
   season: "الموسم",
@@ -216,6 +218,8 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  prev_page: "Previous",
+  next_page: "Next",
   seasons_episodes: "Seasons and episodes",
   seasons: "seasons",
   season: "Season",

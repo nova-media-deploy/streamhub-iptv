@@ -108,29 +108,71 @@ export default async function SectionPage({
         )}
 
         {pages > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-2">
-            {Array.from({ length: Math.min(pages, 10) }, (_, i) => i + 1).map((n) => (
+          <nav className="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label="pagination">
+            <PageLink page={page - 1} disabled={page <= 1} label={t(lang, "prev_page")} sp={sp} sortParam={sortParam} />
+            {pageWindow(page, pages).map((n) => (
               <Link
                 key={n}
-                href={`?${new URLSearchParams({
-                  ...(typeof sp.q === "string" ? { q: sp.q } : {}),
-                  ...(typeof sp.country === "string" ? { country: sp.country } : {}),
-                  ...(typeof sp.language === "string" ? { language: sp.language } : {}),
-                  ...(sortParam ? { sort: sortParam } : {}),
-                  page: String(n),
-                }).toString()}`}
+                href={pageHref(n, sp, sortParam)}
+                aria-current={n === page ? "page" : undefined}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                  n === page
-                    ? "bg-violet-600 text-white"
-                    : "border border-[color:var(--color-line)] text-slate-300"
+                  n === page ? "bg-violet-600 text-white" : "border border-[color:var(--color-line)] text-slate-300 hover:bg-white/5"
                 }`}
               >
                 {n}
               </Link>
             ))}
-          </div>
+            <PageLink page={page + 1} disabled={page >= pages} label={t(lang, "next_page")} sp={sp} sortParam={sortParam} />
+            <span className="ms-2 text-[11px] text-slate-500">
+              {page} / {pages}
+            </span>
+          </nav>
         )}
       </div>
     </div>
+  );
+}
+
+function pageHref(n: number, sp: Record<string, string | string[] | undefined>, sortParam: string): string {
+  const params = new URLSearchParams();
+  for (const key of ["q", "country", "language", "sub"]) {
+    const value = sp[key];
+    if (typeof value === "string" && value) params.set(key, value);
+  }
+  if (sortParam) params.set("sort", sortParam);
+  params.set("page", String(n));
+  return `?${params.toString()}`;
+}
+
+/** A short window of page numbers around the current page. */
+function pageWindow(page: number, pages: number): number[] {
+  const span = 2;
+  const start = Math.max(1, Math.min(page - span, pages - span * 2));
+  const end = Math.min(pages, Math.max(page + span, span * 2 + 1));
+  const out: number[] = [];
+  for (let n = start; n <= end; n++) out.push(n);
+  return out;
+}
+
+function PageLink({
+  page,
+  disabled,
+  label,
+  sp,
+  sortParam,
+}: {
+  page: number;
+  disabled: boolean;
+  label: string;
+  sp: Record<string, string | string[] | undefined>;
+  sortParam: string;
+}) {
+  if (disabled) {
+    return <span className="rounded-lg border border-[color:var(--color-line)] px-3 py-1.5 text-xs font-bold text-slate-600">{label}</span>;
+  }
+  return (
+    <Link href={pageHref(page, sp, sortParam)} className="rounded-lg border border-[color:var(--color-line)] px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-white/5">
+      {label}
+    </Link>
   );
 }
