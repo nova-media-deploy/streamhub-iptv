@@ -96,3 +96,6 @@ export function filterFreeToAir<T extends { title: string; group: string | null 
   }
   return { kept, dropped, flagged };
 }
+
+// Titles that are not suitable for a general-audience Arabic IPTV page.
+export const ADULT_SQL = String.raw`\y(strip|striptease|nude|nudity|naked|erotic|erotica|xxx|porn|adult|playboy|sexy|lingerie|bikini|escort)\y`;
