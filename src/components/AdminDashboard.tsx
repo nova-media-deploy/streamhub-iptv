@@ -40,6 +40,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [epgUrl, setEpgUrl] = useState("");
   const [epg, setEpg] = useState<{ url: string | null; lastRefresh: string | null; programmes: number; channels: number; error: string | null } | null>(null);
   const [seeds, setSeeds] = useState<Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }>>([]);
+  const [seedTotal, setSeedTotal] = useState(0);
   const [review, setReview] = useState<Array<{ id: string; title: string; group: string | null }>>([]);
   const [guestLabel, setGuestLabel] = useState("");
   const [guestDays, setGuestDays] = useState("");
@@ -277,8 +278,9 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   async function loadSeeds() {
     const res = await fetch("/api/admin/library/sources", { cache: "no-store" });
     if (!res.ok) return;
-    const json = (await res.json()) as { seeds: Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }> };
+    const json = (await res.json()) as { seeds: Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }>; total?: number };
     setSeeds(json.seeds ?? []);
+    setSeedTotal(Number(json.total ?? (json.seeds ?? []).reduce((n, s3) => n + (Number(s3.itemCount) || 0), 0)));
   }
 
   async function toggleSeed(key: string, enable: boolean) {
@@ -497,7 +499,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
           <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_seed_title")}</h2>
           <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_seed_hint")}</p>
           <p className="mb-3 text-xs font-bold text-slate-200">
-            {t(lang, "admin_seed_total")}: {seeds.reduce((n, s2) => n + (Number(s2.itemCount) || 0), 0)}
+            {t(lang, "admin_seed_total")}: {seedTotal}
           </p>
           <div className="space-y-1 text-[11px] text-slate-300">
             {seeds.map((s2) => (

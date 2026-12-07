@@ -27,7 +27,8 @@ export async function GET() {
       refreshedAt: row ? ((row.last_refreshed_at as string) ?? null) : null,
     };
   });
-  return NextResponse.json({ seeds });
+  const total = seeds.reduce((n, seed) => n + seed.itemCount, 0);
+  return NextResponse.json({ seeds, total });
 }
 
 export async function POST(req: NextRequest) {
