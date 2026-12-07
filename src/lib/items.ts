@@ -118,13 +118,15 @@ export async function matchCounts(
   patterns: { key: string; pattern: string }[]
 ): Promise<Record<string, number>> {
   if (!patterns.length) return {};
+  const n = patterns.length;
   const cols = patterns
     .map((_, i) => `count(*) filter (where (title ~* $${i + 2} or coalesce(description, '') ~* $${i + 2}))::text as c${i}`)
     .join(", ");
   const rows = await q<Record<string, string>>(
-    `select ${cols} from items where is_active = true and section = $1
-       and title !~* ${BLOCKED_SQL} and coalesce(group_title, '') !~* ${BLOCKED_SQL}`,
-    [section, ...patterns.map((x) => x.pattern)]
+    `select ${cols} from items
+      where is_active = true and section = $1
+        and title !~* $${n + 2} and coalesce(group_title, '') !~* $${n + 2}`,
+    [section, ...patterns.map((x) => x.pattern), BLOCKED_SQL]
   );
   const row = rows[0] ?? {};
   return Object.fromEntries(patterns.map((x, i) => [x.key, Number(row[`c${i}`] ?? 0)]));
