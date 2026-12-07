@@ -24,10 +24,11 @@ export default async function HomePage() {
     await runAutoRefresh(false).catch(() => undefined);
   });
 
-  const [live, movies, series, news, sports, wrestling] = await Promise.all([
+  const [live, movies, series, anime, news, sports, wrestling] = await Promise.all([
     listItems({ section: "live", limit: 14, sort: "working" }),
     listItems({ section: "movies", limit: 14 }),
     listItems({ section: "series", limit: 14 }),
+    listItems({ section: "anime", limit: 14 }),
     listItems({ section: "news", limit: 14 }),
     listItems({ section: "sports", limit: 14 }),
     listItems({ section: "wrestling", limit: 14 }),
@@ -111,11 +112,12 @@ export default async function HomePage() {
       <Rail title={t(lang, "home_live_now")} href="/live" items={live.items} lang={lang} />
       <Rail title={t(lang, "home_movies")} href="/movies" items={movies.items} lang={lang} />
       <Rail title={t(lang, "home_series")} href="/series" items={series.items} lang={lang} />
+      <Rail title={t(lang, "nav_anime")} href="/anime" items={anime.items} lang={lang} />
       <Rail title={t(lang, "home_news")} href="/news" items={news.items} lang={lang} />
       <Rail title={t(lang, "home_sports")} href="/sports" items={sports.items} lang={lang} />
       <Rail title={t(lang, "nav_wrestling")} href="/wrestling" items={wrestling.items} lang={lang} />
 
-      {todayFixtures.length > 0 && (
+      {true && (
         <section className="mx-auto max-w-7xl px-4 py-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-white md:text-xl">{t(lang, "home_football")}</h2>
@@ -124,6 +126,11 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="grid gap-2 md:grid-cols-2">
+            {todayFixtures.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-[color:var(--color-line)] bg-white/[0.03] px-4 py-6 text-center text-sm text-slate-400 md:col-span-2">
+                {t(lang, "section_empty")}
+              </div>
+            )}
             {todayFixtures.map((fx) => (
               <div
                 key={fx.id}

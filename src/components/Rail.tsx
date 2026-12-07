@@ -15,7 +15,6 @@ export default function Rail({
   items: Item[];
   lang: Lang;
 }) {
-  if (!items.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-5">
       <div className="mb-3 flex items-center justify-between">
@@ -26,13 +25,19 @@ export default function Rail({
           </Link>
         )}
       </div>
-      <div className="rail-scroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
-        {items.map((item) => (
-          <div key={item.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[22%] lg:w-[16%]">
-            <ItemCard item={item} lang={lang} />
-          </div>
-        ))}
-      </div>
+      {items.length ? (
+        <div className="rail-scroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
+          {items.map((item) => (
+            <div key={item.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[22%] lg:w-[16%]">
+              <ItemCard item={item} lang={lang} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-[color:var(--color-line)] bg-white/[0.03] px-4 py-6 text-center text-sm text-slate-400">
+          {t(lang, "section_empty")}
+        </div>
+      )}
     </section>
   );
 }

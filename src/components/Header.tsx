@@ -141,6 +141,27 @@ export default function Header({ lang }: { lang: Lang }) {
         </div>
       </div>
 
+      <div className="lg:hidden">
+        <div className="rail-scroll flex gap-2 overflow-x-auto border-t border-[color:var(--color-line)] px-3 py-2">
+          {NAV.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-extrabold transition ${
+                  active
+                    ? "border-violet-400/60 bg-violet-500/20 text-white"
+                    : "border-[color:var(--color-line)] bg-white/5 text-slate-200"
+                }`}
+              >
+                {t(lang, item.key)}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
       {open && (
         <div className="border-t border-[color:var(--color-line)] bg-[color:var(--color-ink-900)]/95 px-4 py-3 lg:hidden">
           <form onSubmit={submitSearch} className="mb-3 flex gap-2">
