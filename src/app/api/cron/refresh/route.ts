@@ -14,6 +14,22 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
+    if (req.nextUrl.searchParams.get("only") === "dedupe") {
+      const removed = await q<{ id: string }>(
+        `with ranked as (
+           select id, row_number() over (
+             partition by lower(btrim(regexp_replace(regexp_replace(title,
+               '\\s*[\\(\\[]?(1080p|720p|576p|540p|480p|360p|4k|uhd|fhd|hd|sd)[\\)\\]]?', '', 'gi'),
+               '\\s*[\\(\\[](geo-blocked|not 24/7|not 24-7)[\\)\\]]', '', 'gi')))
+             order by (status = 'ok') desc, is_active desc, created_at asc
+           ) as rn
+           from items where kind = 'live'
+         )
+         delete from items where id in (select id from ranked where rn > 1) returning id`
+      );
+      const left = await q<{ n: string }>(`select count(*)::text as n from items where is_active = true`);
+      return NextResponse.json({ ok: true, mode: "dedupe", removed: removed.length, active: Number(left[0]?.n ?? 0) });
+    }
     if (req.nextUrl.searchParams.get("only") === "purge") {
       const removed = await q<{ id: string }>(
         `delete from items where title ~* $1 or coalesce(group_title,'') ~* $1 returning id`,
