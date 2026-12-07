@@ -37,6 +37,8 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [newInvite, setNewInvite] = useState<{ code: string; url: string } | null>(null);
   const [invites, setInvites] = useState<Array<{ id: string; label: string | null; createdAt: string; redeemedAt: string | null; revokedAt: string | null; sessionId: string | null }>>([]);
   const [tokens, setTokens] = useState<Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }>>([]);
+  const [epgUrl, setEpgUrl] = useState("");
+  const [epg, setEpg] = useState<{ url: string | null; lastRefresh: string | null; programmes: number; channels: number; error: string | null } | null>(null);
   const [seeds, setSeeds] = useState<Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }>>([]);
   const [review, setReview] = useState<Array<{ id: string; title: string; group: string | null }>>([]);
   const [guestLabel, setGuestLabel] = useState("");
@@ -92,6 +94,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
       loadInvites();
       loadGuests();
       loadSeeds();
+      loadEpg();
       loadReview();
     }
   }, [tab]);
@@ -247,6 +250,27 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     await run(`invite-revoke-${id}`, async () => {
       await fetch(`/api/admin/invites?id=${id}`, { method: "DELETE" });
       await loadInvites();
+    });
+  }
+
+  async function loadEpg() {
+    const res = await fetch("/api/admin/epg", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { url: string | null; lastRefresh: string | null; programmes: number; channels: number; error: string | null };
+    setEpg(json);
+    if (json.url) setEpgUrl(json.url);
+  }
+
+  async function saveEpg() {
+    await run("epg", async () => {
+      const res = await fetch("/api/admin/epg", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: epgUrl }),
+      });
+      const json = (await res.json()) as { ok?: boolean; result?: { message?: string } };
+      if (json.result?.message) setMessage(json.result.message);
+      await loadEpg();
     });
   }
 
@@ -851,6 +875,23 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
           >
             {busy === "library" ? t(lang, "admin_working") : t(lang, "admin_refresh_library")}
           </button>
+
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
+            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_epg_title")}</h3>
+            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_epg_hint")}</p>
+            <div className="flex flex-wrap items-end gap-2">
+              <input className={`${input} max-w-[520px]`} placeholder="https://example.com/guide.xml" value={epgUrl} onChange={(e) => setEpgUrl(e.target.value)} />
+              <button onClick={saveEpg} disabled={busy === "epg"} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
+                {busy === "epg" ? t(lang, "admin_working") : t(lang, "admin_epg_save")}
+              </button>
+            </div>
+            {epg && (
+              <p className="mt-2 text-[11px] text-slate-400">
+                {epg.programmes} · {epg.channels} {epg.error ? `· ${epg.error}` : ""}
+                {epg.lastRefresh ? ` · ${new Date(epg.lastRefresh).toLocaleString("ar-EG")}` : ""}
+              </p>
+            )}
+          </div>
           </div>
         </div>
       )}

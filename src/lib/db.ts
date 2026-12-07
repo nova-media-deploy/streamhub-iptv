@@ -160,6 +160,16 @@ alter table sources add column if not exists filter_mode text not null default '
 alter table sources add column if not exists library_key text;
 alter table items add column if not exists needs_review boolean not null default false;
 
+create table if not exists epg_programmes (
+  channel_key text not null,
+  start_at timestamptz not null,
+  stop_at timestamptz not null,
+  title text not null,
+  description text,
+  primary key (channel_key, start_at)
+);
+create index if not exists epg_programmes_window on epg_programmes (channel_key, start_at, stop_at);
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,

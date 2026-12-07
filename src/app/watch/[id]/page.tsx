@@ -10,6 +10,7 @@ import Rail from "@/components/Rail";
 import FavoriteButton from "@/components/FavoriteButton";
 import RecentTracker from "@/components/RecentTracker";
 import { KindBadge, LicenseBadge, StatusDot } from "@/components/Badges";
+import { nowPlaying } from "@/lib/epg";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
   if (!item) notFound();
 
   const related = await relatedItems(item, 12);
+  const onAir = item.kind === "live" ? await nowPlaying(item.title).catch(() => null) : null;
   const title = lang === "ar" && item.title_ar ? item.title_ar : item.title;
 
   return (
@@ -44,6 +46,19 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
 
         <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
+            {onAir && (
+              <p className="mb-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-200">
+                <span>{t(lang, "now_showing")}</span>
+                <span className="text-white">{onAir.title}</span>
+                <span className="text-slate-300">
+                  {new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: "Africa/Cairo",
+                  }).format(new Date(onAir.stop))}
+                </span>
+              </p>
+            )}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <KindBadge kind={item.kind} lang={lang} />
               <LicenseBadge license={item.license} isDemo={item.is_demo} lang={lang} />
