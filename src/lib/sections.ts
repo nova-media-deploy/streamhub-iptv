@@ -12,7 +12,7 @@ const RULES: Rule[] = [
       "ufc", "boxing", "ملاكمة", "mma",
       "arryadia", "الرياضية", "eptv", "dubai sports", "sharjah sports", "abu dhabi sports",
       "oman sport", "kuwait sport", "al kass", "nile sport", "النيل للرياضة", "iraqiya sport",
-      "tunisia sport", "servus",
+      "tunisia sport",
     ],
   },
   { section: "anime", words: ["anime", "أنيمي", "انيمي", "كرتون", "cartoon", "animation"] },
@@ -24,10 +24,24 @@ const RULES: Rule[] = [
   },
 ];
 
+/**
+ * Whole-word match for Latin keywords, plain substring for Arabic. Substring
+ * matching on short tokens was pulling in channels it should not: "mma" inside
+ * "Namma Bangalore", "servus" inside "ServusTV".
+ */
+function matches(hay: string, word: string): boolean {
+  const w = word.toLowerCase();
+  if (/^[a-z0-9 .+]+$/.test(w)) {
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(hay);
+  }
+  return hay.includes(w);
+}
+
 export function sectionFromGroup(group: string | null | undefined, name?: string | null): Section {
   const hay = `${group ?? ""} ${name ?? ""}`.toLowerCase();
   for (const rule of RULES) {
-    if (rule.words.some((w) => hay.includes(w.toLowerCase()))) return rule.section;
+    if (rule.words.some((w) => matches(hay, w))) return rule.section;
   }
   return "live";
 }

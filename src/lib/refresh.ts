@@ -220,6 +220,23 @@ export async function refreshAnimeCatalogue(): Promise<{ imported: number; updat
   }
 }
 
+/** Collapse duplicate live channels that different lists carry under the same name. */
+export async function dedupeLive(): Promise<number> {
+  const removed = await q<{ id: string }>(
+    `with ranked as (
+       select id, row_number() over (
+         partition by lower(btrim(regexp_replace(regexp_replace(title,
+           '\\s*[\\(\\[]?(1080p|720p|576p|540p|480p|360p|4k|uhd|fhd|hd|sd)[\\)\\]]?', '', 'gi'),
+           '\\s*[\\(\\[](geo-blocked|not 24/7|not 24-7)[\\)\\]]', '', 'gi')))
+         order by last_ok_at desc nulls last, (status = 'ok') desc, is_active desc, created_at asc
+       ) as rn
+       from items where kind = 'live'
+     )
+     delete from items where id in (select id from ranked where rn > 1) returning id`
+  );
+  return removed.length;
+}
+
 export async function refreshWikidataRails(): Promise<{ imported: number; updated: number }> {
   try {
     return await refreshWikidata();
@@ -286,6 +303,7 @@ export async function runAutoRefresh(force = false): Promise<AutoRefreshResult> 
   await setSetting("auto_refresh_lock_at", new Date().toISOString());
 
   const sources = await refreshAllSources(force);
+  await dedupeLive().catch(() => 0);
   const library = await refreshLibrary(force);
   const metadata = await refreshMetadata().catch(() => ({ updated: 0, checked: 0 }));
   const upcoming = await refreshNewCatalogue().catch(() => ({ imported: 0, updated: 0 }));
