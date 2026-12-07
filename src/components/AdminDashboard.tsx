@@ -137,11 +137,11 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   async function validateAll() {
     await run("validate", async () => {
       let total = { checked: 0, ok: 0, broken: 0, remaining: 1 };
-      for (let i = 0; i < 12 && total.remaining > 0; i++) {
+      for (let i = 0; i < 10 && total.remaining > 0; i++) {
         const res = await fetch("/api/admin/validate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ limit: 40, staleMinutes: 0 }),
+          body: JSON.stringify({ limit: 40, staleMinutes: 1 }),
         });
         const json = (await res.json()) as {
           summary: { checked: number; ok: number; broken: number; remaining: number };
@@ -223,11 +223,12 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
       </div>
 
       {overview && (
-        <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5">
           {[
             { label: t(lang, "channels_total"), value: overview.snapshot.totals.items, color: "text-white" },
             { label: t(lang, "channels_up"), value: overview.statuses.ok, color: "text-emerald-300" },
             { label: t(lang, "channels_down"), value: overview.statuses.broken, color: "text-rose-300" },
+            { label: t(lang, "status_unknown"), value: overview.statuses.unknown, color: "text-slate-300" },
             { label: t(lang, "admin_duplicates"), value: overview.duplicates.length, color: "text-amber-300" },
           ].map((stat) => (
             <div key={stat.label} className={card}>

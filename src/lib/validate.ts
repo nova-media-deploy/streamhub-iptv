@@ -58,13 +58,14 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 export type ValidateSummary = { checked: number; ok: number; broken: number; remaining: number };
 
 export async function validateBatch(limit = 30, staleMinutes = 15): Promise<ValidateSummary> {
+  const stale = Math.max(staleMinutes, 1);
   const rows = await q<{ id: string; stream_url: string; source_id: string | null }>(
     `select id, stream_url, source_id from items
       where is_active = true
         and (last_checked_at is null or last_checked_at < now() - ($1 || ' minutes')::interval)
       order by last_checked_at nulls first, sort_weight desc
       limit $2`,
-    [String(staleMinutes), limit]
+    [String(stale), limit]
   );
 
   let ok = 0;
@@ -91,7 +92,7 @@ export async function validateBatch(limit = 30, staleMinutes = 15): Promise<Vali
   const remaining = await q<{ c: string }>(
     `select count(*)::text as c from items where is_active = true
       and (last_checked_at is null or last_checked_at < now() - ($1 || ' minutes')::interval)`,
-    [String(staleMinutes)]
+    [String(stale)]
   );
 
   return { checked: rows.length, ok, broken, remaining: Number(remaining[0]?.c ?? 0) };
