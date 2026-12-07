@@ -6,6 +6,7 @@ import { ensureDb } from "@/lib/db";
 import { getItem, relatedItems } from "@/lib/items";
 import { t, type Lang } from "@/lib/i18n";
 import Player from "@/components/Player";
+import EpisodesPanel from "@/components/EpisodesPanel";
 import Rail from "@/components/Rail";
 import FavoriteButton from "@/components/FavoriteButton";
 import RecentTracker from "@/components/RecentTracker";
@@ -62,6 +63,8 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
             item={{ id: item.id, title, poster: item.poster, section: item.section }}
           />
         )}
+
+        {item.kind === "vod" && <EpisodesPanel itemId={item.id} lang={lang} />}
 
         <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">

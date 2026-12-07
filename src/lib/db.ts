@@ -170,6 +170,12 @@ create table if not exists epg_programmes (
 );
 create index if not exists epg_programmes_window on epg_programmes (channel_key, start_at, stop_at);
 
+create table if not exists episode_cache (
+  show_key text primary key,
+  payload jsonb not null,
+  fetched_at timestamptz not null default now()
+);
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,

@@ -5,6 +5,12 @@ export const LANGS: Lang[] = ["ar", "en"];
 type Dict = Record<string, string>;
 
 const ar: Dict = {
+  seasons_episodes: "المواسم والحلقات",
+  seasons: "مواسم",
+  season: "الموسم",
+  episodes: "حلقة",
+  episode: "حلقة",
+  watch_official: "شاهده على المنصة الرسمية",
   remaining: "متبقي",
   speed: "السرعة",
   normal: "عادي",
@@ -210,6 +216,12 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  seasons_episodes: "Seasons and episodes",
+  seasons: "seasons",
+  season: "Season",
+  episodes: "episodes",
+  episode: "Episode",
+  watch_official: "Watch on the official service",
   remaining: "left",
   speed: "Speed",
   normal: "Normal",
