@@ -11,6 +11,7 @@ import { filterFreeToAir } from "./fta";
 import { enrichFromTvmaze } from "./tvmaze";
 import { refreshUpcoming } from "./upcoming";
 import { refreshAnime } from "./anime";
+import { refreshWikidata } from "./wikidata";
 
 export type RefreshOutcome = {
   ok: boolean;
@@ -210,6 +211,14 @@ export async function refreshNewCatalogue(): Promise<{ imported: number; updated
 export async function refreshAnimeCatalogue(): Promise<{ imported: number; updated: number }> {
   try {
     return await refreshAnime();
+  } catch {
+    return { imported: 0, updated: 0 };
+  }
+}
+
+export async function refreshWikidataRails(): Promise<{ imported: number; updated: number }> {
+  try {
+    return await refreshWikidata();
   } catch {
     return { imported: 0, updated: 0 };
   }
