@@ -9,6 +9,7 @@ import { t, type Lang } from "@/lib/i18n";
 import ItemCard from "@/components/ItemCard";
 import Filters from "@/components/Filters";
 import LiveStatus from "@/components/LiveStatus";
+import { SPORTS_SUBS, subPattern } from "@/lib/subsections";
 
 export const dynamic = "force-dynamic";
 
@@ -41,11 +42,13 @@ export default async function SectionPage({
   const page = Math.max(Number(typeof sp.page === "string" ? sp.page : "1") || 1, 1);
   const perPage = 48;
   const sortParam = typeof sp.sort === "string" ? sp.sort : "newest";
+  const sub = typeof sp.sub === "string" ? sp.sub : undefined;
 
   await ensureDb();
   const [{ items, total }, { countries, languages }] = await Promise.all([
     listItems({
       ...(section === "live" ? { kind: "live" as const } : { section }),
+      match: subPattern(sub),
       q: typeof sp.q === "string" ? sp.q : undefined,
       country: typeof sp.country === "string" ? sp.country : undefined,
       language: typeof sp.language === "string" ? sp.language : undefined,
@@ -70,6 +73,24 @@ export default async function SectionPage({
             {total} {t(lang, "items_count")}
           </span>
         </div>
+
+        {section === "sports" && (
+          <div className="mb-4 flex flex-wrap gap-2">
+            <Link href="/sports" className={`chip ${!sub ? "active" : ""}`} aria-current={!sub ? "page" : undefined}>
+              {t(lang, "all")}
+            </Link>
+            {SPORTS_SUBS.map((item) => (
+              <Link
+                key={item.key}
+                href={`/sports?sub=${item.key}`}
+                className={`chip ${sub === item.key ? "active" : ""}`}
+                aria-current={sub === item.key ? "page" : undefined}
+              >
+                {lang === "ar" ? item.ar : item.en}
+              </Link>
+            ))}
+          </div>
+        )}
 
         <Filters lang={lang} countries={countries} languages={languages} />
 

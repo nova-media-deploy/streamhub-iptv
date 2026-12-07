@@ -14,6 +14,7 @@ export type ListParams = {
   ids?: string[];
   providers?: string[];
   kind?: "live" | "vod";
+  match?: string;
   activeOnly?: boolean;
 };
 
@@ -57,6 +58,10 @@ export async function listItems(params: ListParams): Promise<{ items: Item[]; to
   values.push(BLOCKED_SQL);
   where.push(`title !~* $${values.length}`);
 
+  if (params.match) {
+    values.push(params.match);
+    where.push(`(title ~* $${values.length} or coalesce(group_title,'') ~* $${values.length})`);
+  }
   if (params.kind) {
     values.push(params.kind);
     where.push(`kind = $${values.length}`);

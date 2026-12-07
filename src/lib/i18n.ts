@@ -216,6 +216,7 @@ const ar: Dict = {
 };
 
 const en: Dict = {
+  all: "All",
   seasons_episodes: "Seasons and episodes",
   seasons: "seasons",
   season: "Season",
