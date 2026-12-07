@@ -105,6 +105,7 @@ export async function fetchFixtures(force = false): Promise<FixturesPayload> {
 
   const days: Array<{ date: string; fixtures: Fixture[] }> = [];
   const rawEvents: RawEvent[] = [];
+  const errors: string[] = [];
 
   for (let offset = 0; offset <= 2; offset++) {
     const date = dateString(offset);
@@ -113,8 +114,8 @@ export async function fetchFixtures(force = false): Promise<FixturesPayload> {
         events?: RawEvent[];
       };
       for (const ev of data?.events ?? []) rawEvents.push(ev);
-    } catch {
-      /* keep going with the other days */
+    } catch (err) {
+      errors.push(`${date}: ${(err as Error).message}`);
     }
   }
 
@@ -160,7 +161,9 @@ export async function fetchFixtures(force = false): Promise<FixturesPayload> {
     days,
     fetchedAt: new Date().toISOString(),
     source: "thesportsdb.com",
+    ...(errors.length ? { error: errors.join(" | ").slice(0, 500) } : {}),
   };
+  await setSetting("football_error", payload.error ?? "");
 
   await setSetting("football_cache", JSON.stringify(payload));
   await setSetting("football_cache_at", payload.fetchedAt);
