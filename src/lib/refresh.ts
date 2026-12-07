@@ -7,6 +7,7 @@ import { sectionFromGroup } from "./sections";
 import { validateBatch } from "./validate";
 import { refreshLibrary } from "./library";
 import { fetchFixtures } from "./football";
+import { filterFreeToAir } from "./fta";
 
 export type RefreshOutcome = {
   ok: boolean;
@@ -24,6 +25,7 @@ type SourceRow = {
   url: string;
   username: string | null;
   password_enc: string | null;
+  filter_mode: string | null;
 };
 
 type Entry = {
@@ -36,11 +38,12 @@ type Entry = {
   language: string | null;
   section: string;
   kind: "live" | "vod";
+  needsReview?: boolean;
 };
 
 export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
   const source = await q1<SourceRow>(
-    `select id, name, kind, url, username, password_enc from sources where id = $1`,
+    `select id, name, kind, url, username, password_enc, filter_mode from sources where id = $1`,
     [sourceId]
   );
   if (!source) {
@@ -104,6 +107,13 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
     return { ok: false, message, imported: 0, updated: 0, duplicates: 0, removed: 0 };
   }
 
+  let droppedByFilter = 0;
+  if (source.filter_mode === "fta") {
+    const filtered = filterFreeToAir(entries);
+    entries = filtered.kept;
+    droppedByFilter = filtered.dropped;
+  }
+
   const seen = new Set<string>();
   let imported = 0;
   let updated = 0;
@@ -123,14 +133,15 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
     await q(
       `insert into items
         (source_id, provider, external_id, title, section, kind, stream_url, poster, country,
-         language, group_title, url_hash, is_demo, status)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,'unknown')
+         language, group_title, url_hash, is_demo, status, needs_review)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,'unknown',$13)
        on conflict (source_id, url_hash) where source_id is not null do update set
          title = excluded.title, section = excluded.section, kind = excluded.kind,
          poster = coalesce(excluded.poster, items.poster),
          country = coalesce(excluded.country, items.country),
          language = coalesce(excluded.language, items.language),
-         group_title = excluded.group_title, is_active = true, updated_at = now()`,
+         group_title = excluded.group_title, is_active = true,
+         needs_review = excluded.needs_review, updated_at = now()`,
       [
         source.id,
         source.kind,
@@ -144,6 +155,7 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
         entry.language,
         entry.group,
         hash,
+        entry.needsReview ?? false,
       ]
     );
     if (existing.length) updated++;
@@ -156,7 +168,8 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
     [source.id, startedAt]
   );
 
-  const message = `${imported} new, ${updated} updated, ${duplicates} duplicates skipped, ${removedRows.length} removed`;
+  const filterNote = droppedByFilter ? `, ${droppedByFilter} dropped by the free-to-air filter` : "";
+  const message = `${imported} new, ${updated} updated, ${duplicates} duplicates skipped, ${removedRows.length} removed${filterNote}`;
   await q(
     `update sources set last_refreshed_at = now(), last_refresh_status = 'ok',
       last_refresh_message = $2,

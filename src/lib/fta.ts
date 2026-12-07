@@ -1,0 +1,72 @@
+/**
+ * Free-to-air filter for public IPTV index playlists.
+ * Anything that looks like a paid tier, a premium sports package or a
+ * subscription service is dropped before import. Names the filter cannot
+ * decide on are imported but flagged for the owner to review.
+ */
+
+const BLOCKED: RegExp[] = [
+  /\bbe\s*in\b/i,
+  /\bbein\b/i,
+  /\bssc\b/i,
+  /\bosn\b/i,
+  /\bshahid\b/i,
+  /\bstarz\b/i,
+  /\bshowtime\b/i,
+  /\bdazn\b/i,
+  /\bespn\b/i,
+  /\bcanal\s*\+/i,
+  /\bsky\s*(sport|cinema|calcio|bundesliga|premier)/i,
+  /\bmbc\s*(drama|action|masr\s*2|bollywood|max|plus|variety|5)/i,
+  /\bnetflix\b/i,
+  /\bdisney\s*\+?/i,
+  /\bprime\s*video\b/i,
+  /\bhbo\b/i,
+  /\bppv\b/i,
+  /\bvip\b/i,
+  /\bpremium\b/i,
+  /\bpay\s*per\s*view\b/i,
+  /\bsubscription\b/i,
+  /\b4k\s*(uhd|premium|plus)\b/i,
+  /\b(iflix|viu|tod|starzplay|watch\s*it|jadwal)\b/i,
+];
+
+/** Names worth a human look: they may be a paid tier or a regional variant. */
+const REVIEW: RegExp[] = [
+  /\bsport\b/i,
+  /\barena\b/i,
+  /\bextra\b/i,
+  /\bplus\b/i,
+  /\bmax\b/i,
+  /\bcinema\b/i,
+  /\bmovie(s)?\b/i,
+  /\bseries\b/i,
+];
+
+export function isBlockedChannel(name: string, group: string | null): boolean {
+  const haystack = `${name} ${group ?? ""}`;
+  return BLOCKED.some((re) => re.test(haystack));
+}
+
+export function needsReview(name: string, group: string | null): boolean {
+  const haystack = `${name} ${group ?? ""}`;
+  return REVIEW.some((re) => re.test(haystack));
+}
+
+export function filterFreeToAir<T extends { title: string; group: string | null }>(
+  entries: T[]
+): { kept: Array<T & { needsReview: boolean }>; dropped: number; flagged: number } {
+  const kept: Array<T & { needsReview: boolean }> = [];
+  let dropped = 0;
+  let flagged = 0;
+  for (const entry of entries) {
+    if (isBlockedChannel(entry.title, entry.group)) {
+      dropped += 1;
+      continue;
+    }
+    const review = needsReview(entry.title, entry.group);
+    if (review) flagged += 1;
+    kept.push({ ...entry, needsReview: review });
+  }
+  return { kept, dropped, flagged };
+}

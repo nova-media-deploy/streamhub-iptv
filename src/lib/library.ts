@@ -13,6 +13,23 @@ export const LIBRARY_QUERIES: Record<string, string> = {
 
 export const LIBRARY_SECTIONS: Section[] = ["movies", "series", "anime", "wrestling"];
 
+/**
+ * Titles that never belong in the catalogue: exploitation, adult material and
+ * propaganda. Archive.org downloads-sorting surfaces these first, so they are
+ * dropped by name and description before anything is imported.
+ */
+const CURATED_BLOCK: RegExp[] = [
+  /nudis/i, /naturis/i, /exploitation/i, /sexploitation/i, /erotic/i, /adult/i,
+  /xxx/i, /porn/i, /molester/i, /pa?edophil/i, /rape/i, /snuff/i,
+  /birth of a nation/i, /triumph of the will/i, /nazi propagand/i, /white power/i,
+  /striptease/i, /burlesque/i, /go-?go dancer/i, /stag film/i,
+];
+
+export function isCuratedOut(title: string, description: string | null): boolean {
+  const haystack = `${title} ${description ?? ""}`;
+  return CURATED_BLOCK.some((re) => re.test(haystack));
+}
+
 type SearchDoc = {
   identifier: string;
   title?: string;
@@ -133,6 +150,10 @@ export async function refreshLibrarySection(
 
   for (const item of resolved) {
     if (!item) {
+      skipped++;
+      continue;
+    }
+    if (isCuratedOut(item.title, item.description)) {
       skipped++;
       continue;
     }

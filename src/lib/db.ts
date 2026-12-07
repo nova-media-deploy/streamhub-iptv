@@ -156,6 +156,10 @@ create table if not exists guest_link_seen (
   primary key (link_id, ip, ua)
 );
 
+alter table sources add column if not exists filter_mode text not null default 'none';
+alter table sources add column if not exists library_key text;
+alter table items add column if not exists needs_review boolean not null default false;
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,

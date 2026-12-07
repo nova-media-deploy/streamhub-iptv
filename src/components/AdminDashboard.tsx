@@ -37,6 +37,8 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [newInvite, setNewInvite] = useState<{ code: string; url: string } | null>(null);
   const [invites, setInvites] = useState<Array<{ id: string; label: string | null; createdAt: string; redeemedAt: string | null; revokedAt: string | null; sessionId: string | null }>>([]);
   const [tokens, setTokens] = useState<Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }>>([]);
+  const [seeds, setSeeds] = useState<Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }>>([]);
+  const [review, setReview] = useState<Array<{ id: string; title: string; group: string | null }>>([]);
   const [guestLabel, setGuestLabel] = useState("");
   const [guestDays, setGuestDays] = useState("");
   const [newGuest, setNewGuest] = useState<{ url: string } | null>(null);
@@ -89,6 +91,8 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
       loadTokens();
       loadInvites();
       loadGuests();
+      loadSeeds();
+      loadReview();
     }
   }, [tab]);
 
@@ -243,6 +247,47 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
     await run(`invite-revoke-${id}`, async () => {
       await fetch(`/api/admin/invites?id=${id}`, { method: "DELETE" });
       await loadInvites();
+    });
+  }
+
+  async function loadSeeds() {
+    const res = await fetch("/api/admin/library/sources", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { seeds: Array<{ key: string; name: string; note: string; enabled: boolean; itemCount: number; status: string | null; message: string | null }> };
+    setSeeds(json.seeds ?? []);
+  }
+
+  async function toggleSeed(key: string, enable: boolean) {
+    await run(`seed-${key}`, async () => {
+      const res = await fetch("/api/admin/library/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, action: enable ? "enable" : "disable" }),
+      });
+      const json = (await res.json()) as { ok?: boolean; outcome?: { message?: string }; error?: string };
+      if (!res.ok) throw new Error(json.error || t(lang, "error_generic"));
+      if (json.outcome?.message) setMessage(json.outcome.message);
+      await loadSeeds();
+      await loadItems(itemQuery);
+    });
+  }
+
+  async function loadReview() {
+    const res = await fetch("/api/admin/library/review", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { items: Array<{ id: string; title: string; group: string | null }> };
+    setReview(json.items ?? []);
+  }
+
+  async function reviewAction(id: string, action: "approve" | "remove") {
+    await run(`review-${id}`, async () => {
+      await fetch("/api/admin/library/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      await loadReview();
+      await loadItems(itemQuery);
     });
   }
 
@@ -747,6 +792,50 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
 
       {tab === "library" && (
         <div className={card}>
+          <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_seed_title")}</h2>
+          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_seed_hint")}</p>
+          <div className="space-y-1 text-[11px] text-slate-300">
+            {seeds.map((s2) => (
+              <div key={s2.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                <span className="text-slate-200">{s2.name}</span>
+                <span className="text-slate-500">{s2.note}</span>
+                <span className={s2.enabled ? "text-emerald-300" : "text-slate-500"}>
+                  {s2.enabled ? `${t(lang, "admin_seed_on")} · ${s2.itemCount}` : t(lang, "admin_seed_off")}
+                </span>
+                <button
+                  onClick={() => toggleSeed(s2.key, !s2.enabled)}
+                  disabled={busy === `seed-${s2.key}`}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${s2.enabled ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}`}
+                >
+                  {busy === `seed-${s2.key}` ? t(lang, "admin_working") : s2.enabled ? t(lang, "admin_seed_disable") : t(lang, "admin_seed_enable")}
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
+            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_review_title")}</h3>
+            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_review_hint")}</p>
+            <div className="space-y-1 text-[11px] text-slate-300">
+              {review.length === 0 && <p className="text-slate-500">{t(lang, "admin_review_empty")}</p>}
+              {review.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="text-slate-200">{r.title}</span>
+                  <span className="text-slate-500">{r.group || "—"}</span>
+                  <span className="flex gap-1">
+                    <button onClick={() => reviewAction(r.id, "approve")} className="rounded-lg border border-emerald-500/40 px-2 py-1 text-[11px] font-bold text-emerald-300">
+                      {t(lang, "admin_review_keep")}
+                    </button>
+                    <button onClick={() => reviewAction(r.id, "remove")} className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300">
+                      {t(lang, "admin_review_remove")}
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
           <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_refresh_library")}</h2>
           <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">
             {t(lang, "admin_library_hint")}
@@ -758,6 +847,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
           >
             {busy === "library" ? t(lang, "admin_working") : t(lang, "admin_refresh_library")}
           </button>
+          </div>
         </div>
       )}
     </div>
