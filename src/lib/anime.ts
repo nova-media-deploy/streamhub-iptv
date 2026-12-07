@@ -109,8 +109,8 @@ export async function refreshAnime(): Promise<{ imported: number; updated: numbe
     );
     const streaming = (m.externalLinks ?? []).find((l) => l?.type === "STREAMING")?.site;
     const bits = [
-      m.format ? m.format.replace(/_/g, " ").toLowerCase() : null,
-      m.episodes ? `${m.episodes} حلقة` : null,
+      m.format === "MOVIE" ? "فيلم" : m.format ? m.format.replace(/_/g, " ").toLowerCase() : null,
+      m.format !== "MOVIE" && m.episodes ? `${m.episodes} حلقة` : null,
       m.seasonYear ? String(m.seasonYear) : null,
       m.averageScore ? `${m.averageScore}%` : null,
       streaming ? `على ${streaming}` : null,
