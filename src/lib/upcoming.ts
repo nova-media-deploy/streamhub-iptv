@@ -15,7 +15,16 @@ type Show = {
   summary?: string | null;
 };
 
-async function fetchJson(url: string, timeoutMs = 15000): Promise<unknown> {
+type Episode = {
+  id: number;
+  name?: string;
+  season?: number;
+  number?: number | null;
+  airdate?: string | null;
+  show?: Show;
+};
+
+async function fetchJson(url: string, timeoutMs = 12000): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -32,38 +41,78 @@ function clean(html: string | null | undefined): string | null {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 700) || null;
 }
 
-/** "New and upcoming": real releases with a link out to the rights holder. */
-export async function refreshUpcoming(): Promise<{ imported: number; updated: number }> {
-  const now = Date.now();
-  const from = now - 120 * 864e5;
-  const to = now + 120 * 864e5;
-  const picked: Show[] = [];
-  const seen = new Set<number>();
+function isoDay(offsetDays: number): string {
+  const d = new Date();
+  d.setUTCHours(12, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
 
-  for (let page = 0; page < 4; page++) {
-    let shows: Show[] = [];
-    try {
-      shows = (await fetchJson(`${BASE}/shows?page=${page}`)) as Show[];
-    } catch {
-      break;
-    }
-    if (!Array.isArray(shows) || !shows.length) break;
-    for (const show of shows) {
-      if (!show?.premiered) continue;
-      const t = new Date(show.premiered).getTime();
-      if (Number.isNaN(t) || t < from || t > to) continue;
-      if (seen.has(show.id)) continue;
-      seen.add(show.id);
-      picked.push(show);
+function episodeLabel(ep: Episode): string | null {
+  if (!ep.season || !ep.number) return ep.name ?? null;
+  const code = `S${String(ep.season).padStart(2, "0")}E${String(ep.number).padStart(2, "0")}`;
+  return ep.name ? `${code} · ${ep.name}` : code;
+}
+
+/**
+ * "New and upcoming": real releases pulled from TVmaze's daily airing schedule
+ * (past few days through the next two weeks), with a link out to the rights holder.
+ * Metadata only: these items never carry a playable stream.
+ */
+export async function refreshUpcoming(): Promise<{ imported: number; updated: number }> {
+  const offsets: number[] = [];
+  for (let d = -2; d <= 14; d++) offsets.push(d);
+
+  const today = isoDay(0);
+  const best = new Map<number, { show: Show; ep: Episode; airdate: string }>();
+
+  // Fetch the schedule in small parallel batches so the whole pass stays quick.
+  for (let i = 0; i < offsets.length; i += 4) {
+    const batch = offsets.slice(i, i + 4);
+    const results = await Promise.all(
+      batch.map(async (offset) => {
+        const date = isoDay(offset);
+        try {
+          const rows = (await fetchJson(`${BASE}/schedule?date=${date}`)) as Episode[];
+          return Array.isArray(rows) ? rows : [];
+        } catch {
+          return [] as Episode[];
+        }
+      })
+    );
+    for (const rows of results) {
+      for (const ep of rows) {
+        const show = ep?.show;
+        if (!show?.id || !show.name) continue;
+        const airdate = ep.airdate ?? null;
+        if (!airdate) continue;
+        const link = show.officialSite || show.url || "";
+        if (!link) continue;
+        const prev = best.get(show.id);
+        // Prefer the airing closest to today, favouring today/future over the past.
+        if (!prev) {
+          best.set(show.id, { show, ep, airdate });
+          continue;
+        }
+        const score = (d: string) => (d >= today ? new Date(d).getTime() : new Date(d).getTime() - 400 * 864e5);
+        if (score(airdate) < score(prev.airdate)) best.set(show.id, { show, ep, airdate });
+      }
     }
   }
 
-  picked.sort((a, b) => new Date(b.premiered ?? 0).getTime() - new Date(a.premiered ?? 0).getTime());
-  const chosen = picked.slice(0, 60);
+  const picked = [...best.values()].sort((a, b) => {
+    const rank = (d: string) => (d >= today ? new Date(d).getTime() : new Date(d).getTime() + 400 * 864e5);
+    return rank(a.airdate) - rank(b.airdate);
+  });
+
+  // Only shows that actually look like real releases with artwork or a summary.
+  const chosen = picked
+    .filter((row) => row.show.image?.original || row.show.image?.medium || row.show.summary)
+    .slice(0, 60);
 
   let imported = 0;
   let updated = 0;
-  for (const show of chosen) {
+  for (const { show, ep, airdate } of chosen) {
     const link = show.officialSite || show.url || "";
     if (!link) continue;
     const existing = await q<{ id: string }>(
@@ -72,7 +121,8 @@ export async function refreshUpcoming(): Promise<{ imported: number; updated: nu
     );
     const channel = show.network?.name || show.webChannel?.name || null;
     const summary = clean(show.summary);
-    const description = channel ? `${summary ?? ""} — ${channel}`.trim() : summary;
+    const parts = [episodeLabel(ep), channel, summary].filter(Boolean) as string[];
+    const description = parts.join(" — ").slice(0, 700) || null;
     await q(
       `insert into items
         (provider, external_id, title, section, kind, stream_url, page_url, poster, description,
@@ -88,7 +138,7 @@ export async function refreshUpcoming(): Promise<{ imported: number; updated: nu
         link,
         show.image?.original || show.image?.medium || null,
         description,
-        show.premiered ? Number(show.premiered.slice(0, 4)) : null,
+        (show.premiered ?? airdate).slice(0, 4),
         urlHash(link),
       ]
     );
