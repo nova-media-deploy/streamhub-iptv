@@ -109,3 +109,99 @@ button,
 textarea {
   font-family: inherit;
 }
+
+/* ---------- Modern refresh ---------- */
+:root {
+  color-scheme: dark;
+  --radius-card: 18px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-image:
+    radial-gradient(1000px 560px at 10% -12%, rgba(124, 58, 237, 0.26), transparent 60%),
+    radial-gradient(760px 460px at 94% 0%, rgba(244, 63, 94, 0.18), transparent 55%),
+    radial-gradient(900px 500px at 50% 110%, rgba(52, 211, 153, 0.07), transparent 60%);
+}
+
+/* Sticky blurred header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(5, 6, 10, 0.72);
+  backdrop-filter: saturate(160%) blur(18px);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.glass {
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 40px -26px rgba(0, 0, 0, 0.8);
+}
+.card-hover {
+  border-radius: var(--radius-card);
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-hot-500);
+  animation: livePulse 1.8s infinite;
+}
+
+.rail-scroll {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+}
+.rail-scroll > * {
+  scroll-snap-align: start;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.chip:hover {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(167, 139, 250, 0.45);
+  transform: translateY(-1px);
+}
+.chip[aria-current="page"],
+.chip.active {
+  background: linear-gradient(135deg, var(--color-accent-600), var(--color-accent-500));
+  border-color: transparent;
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

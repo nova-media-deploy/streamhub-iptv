@@ -29,6 +29,18 @@ const BLOCKED: RegExp[] = [
   /\bsubscription\b/i,
   /\b4k\s*(uhd|premium|plus)\b/i,
   /\b(iflix|viu|tod|starzplay|watch\s*it|jadwal)\b/i,
+  /\bwwe\s*network\b/i,
+  /\bsuper\s*sport\b/i,
+  /\bsport\s*tv\b/i,
+  /\btnt\s*sports?\b/i,
+  /\bfox\s*sports?\b/i,
+  /\beleven\s*sports?\b/i,
+  /\barena\s*sport\b/i,
+  /\bviaplay\b/i,
+  /\bpeacock\b/i,
+  /\bapple\s*tv\b/i,
+  /\bmax\s*(original|hd\s*premium)\b/i,
+  /\b(canal\+?\s*sport|movistar\s*plus|sky\s*sport\s*(f1|football|main\s*event))/i,
 ];
 
 /** Names worth a human look: they may be a paid tier or a regional variant. */

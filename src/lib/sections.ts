@@ -3,14 +3,20 @@ import type { Section } from "./types";
 type Rule = { section: Section; words: string[] };
 
 const RULES: Rule[] = [
+  { section: "wrestling", words: ["wrestling", "wwe", "aew", "njpw", "مصارعة", "مصارعه"] },
   { section: "news", words: ["news", "أخبار", "اخبار", "إخبارية", "اخبارية", "info", "معلومات"] },
   {
     section: "sports",
-    words: ["sport", "sports", "رياضة", "رياضه", "كورة", "كوره", "مباريات", "bein", "dazn", "fifa"],
+    words: [
+      "sport", "sports", "رياضة", "رياضه", "كورة", "كوره", "مباريات", "bein", "dazn", "fifa",
+      "ufc", "boxing", "ملاكمة", "mma",
+      "arryadia", "الرياضية", "eptv", "dubai sports", "sharjah sports", "abu dhabi sports",
+      "oman sport", "kuwait sport", "al kass", "nile sport", "النيل للرياضة", "iraqiya sport",
+      "tunisia sport", "servus",
+    ],
   },
-  { section: "wrestling", words: ["wrestling", "wwe", "مصارعة", "مصارعه", "aew"] },
   { section: "anime", words: ["anime", "أنيمي", "انيمي", "كرتون", "cartoon", "animation"] },
-  { section: "movies", words: ["movie", "movies", "film", "films", "أفلام", "افلام", "سينما", "cinema", "vod"] },
+  { section: "movies", words: ["movie", "movies", "film", "films", "أفلام", "افلام", "سينما", "cinema", "vod", "classic", "كلاسيك"] },
   { section: "series", words: ["series", "مسلسل", "مسلسلات", "دراما", "drama", "shows", "show"] },
   {
     section: "entertainment",
