@@ -1,0 +1,525 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { t, type Lang } from "@/lib/i18n";
+import type { Item, Source } from "@/lib/types";
+
+type Overview = {
+  sections: Record<string, number>;
+  statuses: { ok: number; broken: number; unknown: number };
+  duplicates: Array<{ url_hash: string; c: number; names: string[]; ids: string[] }>;
+  broken: Array<{ id: string; title: string; stream_url: string; check_error: string | null; last_checked_at: string | null }>;
+  logs: Array<{ id: string; source_name: string | null; started_at: string; imported: number; updated: number; duplicates: number; status: string; message: string | null }>;
+  snapshot: {
+    lastRefreshAt: string | null;
+    totals: { items: number; ok: number; broken: number; unknown: number };
+    sources: Array<{ id: string; name: string; items: number; ok: number; broken: number; lastRefreshedAt: string | null; lastRefreshStatus: string | null; lastRefreshMessage: string | null }>;
+  };
+};
+
+type Tab = "sources" | "channels" | "health" | "library";
+
+export default function AdminDashboard({ lang }: { lang: Lang }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("sources");
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [itemQuery, setItemQuery] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [form, setForm] = useState({
+    name: "",
+    kind: "m3u",
+    url: "",
+    username: "",
+    password: "",
+  });
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [ovRes, srcRes] = await Promise.all([
+        fetch("/api/admin/overview", { cache: "no-store" }),
+        fetch("/api/admin/sources", { cache: "no-store" }),
+      ]);
+      if (ovRes.status === 401 || srcRes.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      setOverview((await ovRes.json()) as Overview);
+      const srcJson = (await srcRes.json()) as { sources: Source[] };
+      setSources(srcJson.sources ?? []);
+    } catch {
+      setError(t(lang, "error_generic"));
+    }
+  }, [lang, router]);
+
+  const loadItems = useCallback(
+    async (query: string) => {
+      const res = await fetch(
+        `/api/items?section=all&limit=100&sort=working${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+        { cache: "no-store" }
+      );
+      const json = (await res.json()) as { items: Item[] };
+      setItems(json.items ?? []);
+    },
+    []
+  );
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (tab === "channels") loadItems(itemQuery);
+  }, [tab, itemQuery, loadItems]);
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    setError(null);
+    setMessage(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addSource(e: React.FormEvent) {
+    e.preventDefault();
+    await run("add", async () => {
+      const res = await fetch("/api/admin/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const json = (await res.json()) as { error?: string; outcome?: { message: string } };
+      if (!res.ok) throw new Error(json.error || t(lang, "error_generic"));
+      setForm({ name: "", kind: "m3u", url: "", username: "", password: "" });
+      setMessage(`${t(lang, "admin_done")}: ${json.outcome?.message ?? ""}`);
+      await loadAll();
+    });
+  }
+
+  async function refreshSource(id: string) {
+    await run(`refresh-${id}`, async () => {
+      const res = await fetch(`/api/admin/sources/${id}/refresh`, { method: "POST" });
+      const json = (await res.json()) as { outcome?: { message: string } };
+      setMessage(json.outcome?.message ?? t(lang, "admin_done"));
+      await loadAll();
+    });
+  }
+
+  async function deleteSource(id: string) {
+    if (!window.confirm(t(lang, "admin_delete_confirm"))) return;
+    await run(`delete-${id}`, async () => {
+      await fetch(`/api/admin/sources/${id}`, { method: "DELETE" });
+      await loadAll();
+    });
+  }
+
+  async function toggleSource(id: string, isActive: boolean) {
+    await run(`toggle-${id}`, async () => {
+      await fetch(`/api/admin/sources/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !isActive }),
+      });
+      await loadAll();
+    });
+  }
+
+  async function validateAll() {
+    await run("validate", async () => {
+      let total = { checked: 0, ok: 0, broken: 0, remaining: 1 };
+      for (let i = 0; i < 12 && total.remaining > 0; i++) {
+        const res = await fetch("/api/admin/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ limit: 40, staleMinutes: 0 }),
+        });
+        const json = (await res.json()) as {
+          summary: { checked: number; ok: number; broken: number; remaining: number };
+        };
+        if (!json.summary) break;
+        total = {
+          checked: total.checked + json.summary.checked,
+          ok: total.ok + json.summary.ok,
+          broken: total.broken + json.summary.broken,
+          remaining: json.summary.remaining,
+        };
+        if (json.summary.checked === 0) break;
+      }
+      setMessage(`${t(lang, "admin_done")}: ${total.ok} OK / ${total.broken} broken / ${total.checked} checked`);
+      await loadAll();
+    });
+  }
+
+  async function refreshLibrary() {
+    await run("library", async () => {
+      const res = await fetch("/api/admin/library", { method: "POST" });
+      const json = (await res.json()) as { results?: Array<{ section: string; imported: number; updated: number }> };
+      const summary = (json.results ?? [])
+        .map((r) => `${r.section}: +${r.imported}/~${r.updated}`)
+        .join(" · ");
+      setMessage(`${t(lang, "admin_done")}: ${summary}`);
+      await loadAll();
+    });
+  }
+
+  async function toggleItem(id: string, isActive: boolean) {
+    await run(`item-${id}`, async () => {
+      await fetch(`/api/admin/items/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !isActive }),
+      });
+      await loadItems(itemQuery);
+    });
+  }
+
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.replace("/admin/login");
+    router.refresh();
+  }
+
+  const tabs: Array<{ key: Tab; label: string }> = [
+    { key: "sources", label: t(lang, "admin_tab_sources") },
+    { key: "channels", label: t(lang, "admin_tab_channels") },
+    { key: "health", label: t(lang, "admin_tab_health") },
+    { key: "library", label: t(lang, "admin_tab_library") },
+  ];
+
+  const card = "rounded-2xl border border-[color:var(--color-line)] bg-[color:var(--color-ink-850)] p-4";
+  const btn = "rounded-lg px-3 py-1.5 text-xs font-bold transition disabled:opacity-50";
+  const input =
+    "w-full rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-ink-900)] px-3 py-2 text-sm text-white outline-none";
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {tabs.map((item) => (
+          <button
+            key={item.key}
+            onClick={() => setTab(item.key)}
+            className={`${btn} ${
+              tab === item.key
+                ? "bg-violet-600 text-white"
+                : "border border-[color:var(--color-line)] text-slate-300 hover:bg-white/5"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button onClick={logout} className={`${btn} ms-auto border border-[color:var(--color-line)] text-slate-300`}>
+          {t(lang, "admin_logout")}
+        </button>
+      </div>
+
+      {overview && (
+        <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {[
+            { label: t(lang, "channels_total"), value: overview.snapshot.totals.items, color: "text-white" },
+            { label: t(lang, "channels_up"), value: overview.statuses.ok, color: "text-emerald-300" },
+            { label: t(lang, "channels_down"), value: overview.statuses.broken, color: "text-rose-300" },
+            { label: t(lang, "admin_duplicates"), value: overview.duplicates.length, color: "text-amber-300" },
+          ].map((stat) => (
+            <div key={stat.label} className={card}>
+              <div className={`text-xl font-extrabold ${stat.color}`}>{stat.value}</div>
+              <div className="text-[11px] text-slate-400">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {message && (
+        <div className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {tab === "sources" && (
+        <div className="space-y-4">
+          <form onSubmit={addSource} className={card}>
+            <h2 className="mb-3 text-sm font-extrabold text-white">{t(lang, "admin_add_source")}</h2>
+            <div className="grid gap-2 md:grid-cols-2">
+              <input
+                className={input}
+                placeholder={t(lang, "admin_source_name")}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+              <select
+                className={input}
+                value={form.kind}
+                onChange={(e) => setForm({ ...form, kind: e.target.value })}
+              >
+                <option value="m3u">M3U / M3U8 playlist</option>
+                <option value="xtream">Xtream Codes</option>
+              </select>
+              <input
+                className={`${input} md:col-span-2`}
+                placeholder={t(lang, "admin_source_url")}
+                value={form.url}
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+                required
+              />
+              {form.kind === "xtream" && (
+                <>
+                  <input
+                    className={input}
+                    placeholder={t(lang, "admin_source_user")}
+                    value={form.username}
+                    onChange={(e) => setForm({ ...form, username: e.target.value })}
+                  />
+                  <input
+                    className={input}
+                    type="password"
+                    placeholder={t(lang, "admin_source_pass")}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  />
+                </>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={busy === "add"}
+              className="mt-3 rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60"
+            >
+              {busy === "add" ? t(lang, "admin_working") : t(lang, "admin_save")}
+            </button>
+          </form>
+
+          <div className={card}>
+            <h2 className="mb-3 text-sm font-extrabold text-white">{t(lang, "admin_tab_sources")}</h2>
+            {sources.length === 0 ? (
+              <p className="text-xs text-slate-400">{t(lang, "admin_channels_empty")}</p>
+            ) : (
+              <div className="space-y-2">
+                {sources.map((source) => (
+                  <div
+                    key={source.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-ink-900)] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-sm font-bold text-white">
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            source.last_refresh_status === "ok" ? "bg-emerald-400" : source.last_refresh_status === "error" ? "bg-rose-500" : "bg-slate-500"
+                          }`}
+                        />
+                        {source.name}
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">
+                          {source.kind}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {t(lang, "admin_items")}: {source.item_count} · {t(lang, "channels_up")}: {source.ok_count ?? 0} ·{" "}
+                        {t(lang, "admin_last_refresh")}:{" "}
+                        {source.last_refreshed_at ? new Date(source.last_refreshed_at).toLocaleString("ar-EG") : "-"}
+                      </div>
+                      {source.last_refresh_message && (
+                        <div className="text-[11px] text-slate-500">{source.last_refresh_message}</div>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => refreshSource(source.id)}
+                        disabled={busy === `refresh-${source.id}`}
+                        className={`${btn} bg-violet-600 text-white`}
+                      >
+                        {t(lang, "admin_refresh")}
+                      </button>
+                      <button
+                        onClick={() => toggleSource(source.id, source.is_active)}
+                        className={`${btn} border border-[color:var(--color-line)] text-slate-300`}
+                      >
+                        {source.is_active ? "⏸" : "▶"}
+                      </button>
+                      <button
+                        onClick={() => deleteSource(source.id)}
+                        className={`${btn} border border-rose-500/40 text-rose-300`}
+                      >
+                        {t(lang, "admin_delete")}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "channels" && (
+        <div className={card}>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <input
+              className={`${input} max-w-xs`}
+              placeholder={t(lang, "search_placeholder")}
+              value={itemQuery}
+              onChange={(e) => setItemQuery(e.target.value)}
+            />
+            <button onClick={() => loadItems(itemQuery)} className={`${btn} bg-violet-600 text-white`}>
+              {t(lang, "search")}
+            </button>
+            <span className="text-xs text-slate-400">{items.length}</span>
+          </div>
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="sticky top-0 bg-[color:var(--color-ink-850)] text-slate-400">
+                <tr>
+                  <th className="p-2 text-start">{t(lang, "admin_tab_channels")}</th>
+                  <th className="p-2 text-start">{t(lang, "source")}</th>
+                  <th className="p-2 text-start">{t(lang, "admin_status")}</th>
+                  <th className="p-2 text-start">{t(lang, "admin_actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className="border-t border-[color:var(--color-line)]">
+                    <td className="max-w-[280px] truncate p-2 text-white">{item.title}</td>
+                    <td className="p-2 text-slate-400">{item.provider}</td>
+                    <td className="p-2">
+                      <span
+                        className={
+                          item.status === "ok"
+                            ? "text-emerald-300"
+                            : item.status === "broken"
+                              ? "text-rose-300"
+                              : "text-slate-400"
+                        }
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                    <td className="p-2">
+                      <button
+                        onClick={() => toggleItem(item.id, item.is_active)}
+                        className={`${btn} border border-[color:var(--color-line)] text-slate-300`}
+                      >
+                        {item.is_active ? "⏸" : "▶"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === "health" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className={card}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-white">{t(lang, "admin_validate_now")}</h2>
+              <button
+                onClick={validateAll}
+                disabled={busy === "validate"}
+                className={`${btn} bg-emerald-600 text-white`}
+              >
+                {busy === "validate" ? t(lang, "admin_validating") : t(lang, "admin_check_all")}
+              </button>
+            </div>
+            <div className="space-y-1 text-xs text-slate-300">
+              {(overview?.snapshot.sources ?? []).map((source) => (
+                <div key={source.id} className="flex items-center justify-between rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="font-bold text-white">{source.name}</span>
+                  <span>
+                    <span className="text-emerald-300">{source.ok}</span> /{" "}
+                    <span className="text-rose-300">{source.broken}</span> / {source.items}
+                  </span>
+                </div>
+              ))}
+              <p className="pt-2 text-[11px] text-slate-500">
+                {t(lang, "admin_last_validation")}:{" "}
+                {overview?.snapshot.lastRefreshAt
+                  ? new Date(overview.snapshot.lastRefreshAt).toLocaleString("ar-EG")
+                  : "-"}
+              </p>
+            </div>
+          </div>
+
+          <div className={card}>
+            <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_broken")}</h2>
+            <div className="max-h-56 space-y-1 overflow-auto text-[11px]">
+              {(overview?.broken ?? []).length === 0 ? (
+                <p className="text-slate-400">{t(lang, "admin_no_duplicates")}</p>
+              ) : (
+                overview?.broken.map((row) => (
+                  <div key={row.id} className="rounded-lg bg-rose-500/10 px-2 py-1.5">
+                    <div className="truncate text-white">{row.title}</div>
+                    <div className="truncate text-rose-300">{row.check_error}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className={`${card} md:col-span-2`}>
+            <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_duplicates")}</h2>
+            {(overview?.duplicates ?? []).length === 0 ? (
+              <p className="text-xs text-slate-400">{t(lang, "admin_no_duplicates")}</p>
+            ) : (
+              <div className="space-y-1 text-[11px]">
+                {overview?.duplicates.map((row) => (
+                  <div key={row.url_hash} className="rounded-lg bg-amber-500/10 px-2 py-1.5">
+                    <span className="font-bold text-amber-200">{row.c}×</span>{" "}
+                    <span className="text-slate-200">{row.names.join(" · ")}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className={`${card} md:col-span-2`}>
+            <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_last_refresh")}</h2>
+            <div className="space-y-1 text-[11px] text-slate-300">
+              {(overview?.logs ?? []).map((log) => (
+                <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="font-bold text-white">{log.source_name ?? "-"}</span>
+                  <span>
+                    +{log.imported} / ~{log.updated} / dup {log.duplicates} · {log.status}
+                  </span>
+                  <span className="text-slate-500">
+                    {new Date(log.started_at).toLocaleString("ar-EG")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "library" && (
+        <div className={card}>
+          <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_refresh_library")}</h2>
+          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">
+            {t(lang, "admin_library_hint")}
+          </p>
+          <button
+            onClick={refreshLibrary}
+            disabled={busy === "library"}
+            className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60"
+          >
+            {busy === "library" ? t(lang, "admin_working") : t(lang, "admin_refresh_library")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

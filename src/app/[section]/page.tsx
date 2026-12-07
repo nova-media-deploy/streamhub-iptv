@@ -1,0 +1,112 @@
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ensureDb } from "@/lib/db";
+import { facets, listItems } from "@/lib/items";
+import { isSection } from "@/lib/sections";
+import { t, type Lang } from "@/lib/i18n";
+import ItemCard from "@/components/ItemCard";
+import Filters from "@/components/Filters";
+import LiveStatus from "@/components/LiveStatus";
+
+export const dynamic = "force-dynamic";
+
+const TITLE_KEYS: Record<string, string> = {
+  live: "nav_live",
+  movies: "nav_movies",
+  series: "nav_series",
+  anime: "nav_anime",
+  wrestling: "nav_wrestling",
+  sports: "nav_sports",
+  news: "nav_news",
+  entertainment: "nav_entertainment",
+};
+
+export default async function SectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { section } = await params;
+  if (!isSection(section)) notFound();
+
+  const jar = await cookies();
+  const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
+  const sp = await searchParams;
+  const page = Math.max(Number(typeof sp.page === "string" ? sp.page : "1") || 1, 1);
+  const perPage = 48;
+  const sortParam = typeof sp.sort === "string" ? sp.sort : "newest";
+
+  await ensureDb();
+  const [{ items, total }, { countries, languages }] = await Promise.all([
+    listItems({
+      section,
+      q: typeof sp.q === "string" ? sp.q : undefined,
+      country: typeof sp.country === "string" ? sp.country : undefined,
+      language: typeof sp.language === "string" ? sp.language : undefined,
+      sort: sortParam === "title" || sortParam === "working" ? sortParam : "newest",
+      limit: perPage,
+      offset: (page - 1) * perPage,
+    }),
+    facets(section),
+  ]);
+
+  const pages = Math.max(Math.ceil(total / perPage), 1);
+
+  return (
+    <div className="pb-10">
+      <LiveStatus lang={lang} />
+      <div className="mx-auto max-w-7xl px-4 pt-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <h1 className="text-2xl font-extrabold text-white md:text-3xl">
+            {t(lang, TITLE_KEYS[section] ?? "nav_home")}
+          </h1>
+          <span className="text-xs text-slate-400">
+            {total} {t(lang, "items_count")}
+          </span>
+        </div>
+
+        <Filters lang={lang} countries={countries} languages={languages} />
+
+        {items.length === 0 ? (
+          <div className="glass rounded-2xl p-8 text-center">
+            <p className="text-sm font-bold text-slate-200">{t(lang, "no_results")}</p>
+            <p className="mt-1 text-xs text-slate-400">{t(lang, "admin_library_hint")}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {items.map((item) => (
+              <ItemCard key={item.id} item={item} lang={lang} />
+            ))}
+          </div>
+        )}
+
+        {pages > 1 && (
+          <div className="mt-6 flex items-center justify-center gap-2">
+            {Array.from({ length: Math.min(pages, 10) }, (_, i) => i + 1).map((n) => (
+              <Link
+                key={n}
+                href={`?${new URLSearchParams({
+                  ...(typeof sp.q === "string" ? { q: sp.q } : {}),
+                  ...(typeof sp.country === "string" ? { country: sp.country } : {}),
+                  ...(typeof sp.language === "string" ? { language: sp.language } : {}),
+                  ...(sortParam ? { sort: sortParam } : {}),
+                  page: String(n),
+                }).toString()}`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                  n === page
+                    ? "bg-violet-600 text-white"
+                    : "border border-[color:var(--color-line)] text-slate-300"
+                }`}
+              >
+                {n}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
