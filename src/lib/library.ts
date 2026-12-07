@@ -8,10 +8,10 @@ export const LIBRARY_QUERIES: Record<string, string> = {
   movies: "collection:feature_films AND mediatype:movies",
   series: "collection:classic_tv AND mediatype:movies",
   anime: "collection:animationandcartoons AND mediatype:movies",
-  wrestling: "mediatype:movies AND subject:wrestling",
 };
 
-export const LIBRARY_SECTIONS: Section[] = ["movies", "series", "anime", "wrestling"];
+// wrestling is deliberately absent: archive.org wrestling is amateur/softcore material.
+export const LIBRARY_SECTIONS: Section[] = ["movies", "series", "anime"];
 
 /**
  * Titles that never belong in the catalogue: exploitation, adult material and
@@ -24,6 +24,7 @@ const CURATED_BLOCK: RegExp[] = [
   /birth of a nation/i, /triumph of the will/i, /nazi propagand/i, /white power/i,
   /striptease/i, /burlesque/i, /go-?go dancer/i, /stag film/i,
   /\bnaked\b/i, /\bsex\b/i, /reefer/i, /prehistoric women/i,
+  /bikini/i, /lingerie/i, /topless/i, /catfight/i, /mud\s*wrestl/i, /glamou?r\s*girl/i,
   /bloody pit/i, /concentration camp/i, /sobibor/i, /holocaust/i,
   /dinosaur infestation/i, /\btrailer\b/i, /\bteaser\b/i, /\bsample\b/i, /\bdr\.\s*sex\b/i, /\bmarihuana\b/i,
 ];

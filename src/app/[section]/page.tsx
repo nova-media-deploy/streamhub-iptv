@@ -79,6 +79,14 @@ export default async function SectionPage({
           </span>
         </div>
 
+        {section === "wrestling" && total === 0 && (
+          <div className="mb-4 rounded-xl border border-[color:var(--color-line)] bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+            {lang === "ar"
+              ? "لا توجد قنوات مصارعة مجانية مضمونة حاليًا. القنوات المدفوعة لا تُدرج، وجداول الأحداث الرسمية أدناه هي الطريق الرسمي للمتابعة."
+              : "No free-to-air wrestling channels right now. Paid channels are not listed; the official event schedules below are the legitimate way to follow."}
+          </div>
+        )}
+
         {section === "sports" && (
           <div className="mb-4 flex flex-wrap gap-2">
             <Link href="/sports" className={`chip ${!sub ? "active" : ""}`} aria-current={!sub ? "page" : undefined}>
