@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureDb, getSetting } from "@/lib/db";
+import { ensureDb, getSetting, q } from "@/lib/db";
+import { BLOCKED_SQL } from "@/lib/fta";
 import { runAutoRefresh, refreshNewCatalogue, refreshAnimeCatalogue, refreshWikidataRails } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
+    if (req.nextUrl.searchParams.get("only") === "purge") {
+      const removed = await q<{ id: string }>(
+        `delete from items where title ~* $1 or coalesce(group_title,'') ~* $1 returning id`,
+        [BLOCKED_SQL]
+      );
+      const left = await q<{ n: string }>(`select count(*)::text as n from items where is_active = true`);
+      return NextResponse.json({ ok: true, mode: "purge", removed: removed.length, active: Number(left[0]?.n ?? 0) });
+    }
     if (req.nextUrl.searchParams.get("only") === "wikidata") {
       const started = Date.now();
       const wd = await refreshWikidataRails();

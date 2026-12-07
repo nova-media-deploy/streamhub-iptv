@@ -1,4 +1,5 @@
 import { q, q1 } from "./db";
+import { BLOCKED_SQL } from "./fta";
 import type { Item, Section } from "./types";
 
 export type ListParams = {
@@ -52,6 +53,9 @@ export async function listItems(params: ListParams): Promise<{ items: Item[]; to
     values.push(params.ids);
     where.push(`id = any($${values.length}::uuid[])`);
   }
+  values.push(BLOCKED_SQL);
+  where.push(`title !~* $${values.length}`);
+
   if (params.kind) {
     values.push(params.kind);
     where.push(`kind = $${values.length}`);
