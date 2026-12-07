@@ -32,6 +32,10 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   const [error, setError] = useState<string | null>(null);
 
   const [newLink, setNewLink] = useState<string | null>(null);
+  const [inviteLabel, setInviteLabel] = useState("");
+  const [inviteDays, setInviteDays] = useState("");
+  const [newInvite, setNewInvite] = useState<{ code: string; url: string } | null>(null);
+  const [invites, setInvites] = useState<Array<{ id: string; label: string | null; createdAt: string; redeemedAt: string | null; revokedAt: string | null; sessionId: string | null }>>([]);
   const [tokens, setTokens] = useState<Array<{ id: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }>>([]);
 
   const [form, setForm] = useState({
@@ -77,7 +81,10 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
   }, [loadAll]);
 
   useEffect(() => {
-    if (tab === "security") loadTokens();
+    if (tab === "security") {
+      loadTokens();
+      loadInvites();
+    }
   }, [tab]);
 
   useEffect(() => {
@@ -197,6 +204,40 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
       if (!res.ok || !json.url) throw new Error(json.error || t(lang, "error_generic"));
       setNewLink(json.url);
       await loadTokens();
+    });
+  }
+
+  async function loadInvites() {
+    const res = await fetch("/api/admin/invites", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { invites: Array<{ id: string; label: string | null; createdAt: string; redeemedAt: string | null; revokedAt: string | null; sessionId: string | null }> };
+    setInvites(json.invites ?? []);
+  }
+
+  async function createInvite() {
+    await run("invite", async () => {
+      const days = Number(inviteDays);
+      const res = await fetch("/api/admin/invites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: inviteLabel,
+          expiresInHours: Number.isFinite(days) && days > 0 ? days * 24 : null,
+        }),
+      });
+      const json = (await res.json()) as { code?: string; url?: string; error?: string };
+      if (!res.ok || !json.code) throw new Error(json.error || t(lang, "error_generic"));
+      setNewInvite({ code: json.code, url: json.url ?? "" });
+      setInviteLabel("");
+      setInviteDays("");
+      await loadInvites();
+    });
+  }
+
+  async function revokeInvite(id: string) {
+    await run(`invite-revoke-${id}`, async () => {
+      await fetch(`/api/admin/invites?id=${id}`, { method: "DELETE" });
+      await loadInvites();
     });
   }
 
@@ -560,6 +601,45 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
               <code className="block break-all text-[11px] text-white">{newLink}</code>
             </div>
           )}
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
+            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_invites")}</h3>
+            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_invites_hint")}</p>
+            <div className="flex flex-wrap items-end gap-2">
+              <input className={`${input} max-w-[200px]`} placeholder={t(lang, "admin_invite_label")} value={inviteLabel} onChange={(e) => setInviteLabel(e.target.value)} />
+              <input className={`${input} max-w-[140px]`} placeholder={t(lang, "admin_invite_hours")} value={inviteDays} onChange={(e) => setInviteDays(e.target.value)} inputMode="numeric" />
+              <button onClick={createInvite} disabled={busy === "invite"} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
+                {busy === "invite" ? t(lang, "admin_working") : t(lang, "admin_create_invite")}
+              </button>
+            </div>
+            {newInvite && (
+              <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <p className="mb-1 text-[11px] font-bold text-emerald-200">{t(lang, "admin_invite_once")}</p>
+                <code className="block break-all text-sm font-bold text-white">{newInvite.code}</code>
+                <code className="mt-1 block break-all text-[11px] text-slate-300">{newInvite.url}</code>
+              </div>
+            )}
+            <div className="mt-3 space-y-1 text-[11px] text-slate-300">
+              {invites.map((inv) => (
+                <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="text-slate-200">{inv.label || "—"}</span>
+                  <span className="text-slate-500">{new Date(inv.createdAt).toLocaleString("ar-EG")}</span>
+                  <span className={inv.revokedAt ? "text-rose-300" : inv.redeemedAt ? "text-amber-300" : "text-emerald-300"}>
+                    {inv.revokedAt
+                      ? t(lang, "admin_invite_revoked")
+                      : inv.redeemedAt
+                        ? `${t(lang, "admin_invite_redeemed")} ${new Date(inv.redeemedAt).toLocaleString("ar-EG")}${inv.sessionId ? ` · ${inv.sessionId}` : ""}`
+                        : t(lang, "admin_invite_unused")}
+                  </span>
+                  {!inv.redeemedAt && !inv.revokedAt && (
+                    <button onClick={() => revokeInvite(inv.id)} className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300">
+                      {t(lang, "admin_revoke_invite")}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="mt-4 space-y-1 text-[11px] text-slate-300">
             {tokens.map((tk) => (
               <div key={tk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">

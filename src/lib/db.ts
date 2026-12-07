@@ -116,6 +116,18 @@ create table if not exists admin_tokens (
   revoked_at timestamptz
 );
 
+create table if not exists guest_invites (
+  id uuid primary key default gen_random_uuid(),
+  label text,
+  code_hash text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz,
+  redeemed_at timestamptz,
+  redeemed_ip text,
+  session_id text,
+  revoked_at timestamptz
+);
+
 create table if not exists import_logs (
   id uuid primary key default gen_random_uuid(),
   source_id uuid,

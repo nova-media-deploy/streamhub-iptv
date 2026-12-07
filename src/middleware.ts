@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const PUBLIC_PATHS = [
   /^\/admin\/login\/?$/,
   /^\/admin\/enter\/?$/,
+  /^\/guest\/?$/,
   /^\/api\/admin\/login\/?$/,
   /^\/api\/cron\//,
   /^\/_next\//,

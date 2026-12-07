@@ -25,10 +25,15 @@ export async function verifyLogin(username: string, password: string): Promise<b
   return bcrypt.compare(password, row.password_hash);
 }
 
-export async function createSession(username: string): Promise<void> {
+export async function createSession(
+  username: string,
+  role: "admin" | "guest" = "admin",
+  sessionId?: string
+): Promise<void> {
   const key = await secret();
+  const sid = sessionId ?? crypto.randomBytes(12).toString("hex");
   const payload = Buffer.from(
-    JSON.stringify({ u: username, exp: Date.now() + MAX_AGE * 1000 })
+    JSON.stringify({ u: username, r: role, sid, exp: Date.now() + MAX_AGE * 1000 })
   ).toString("base64url");
   const token = `${payload}.${sign(payload, key)}`;
   (await cookies()).set(COOKIE, token, {
@@ -40,7 +45,7 @@ export async function createSession(username: string): Promise<void> {
   });
 }
 
-export async function getSession(): Promise<{ u: string } | null> {
+export async function getSession(): Promise<{ u: string; role: "admin" | "guest"; sid: string } | null> {
   const jar = await cookies();
   const raw = jar.get(COOKIE)?.value;
   if (!raw) return null;
@@ -57,7 +62,11 @@ export async function getSession(): Promise<{ u: string } | null> {
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (typeof data.exp !== "number" || data.exp < Date.now()) return null;
-    return { u: String(data.u) };
+    return {
+      u: String(data.u),
+      role: data.r === "guest" ? "guest" : "admin",
+      sid: String(data.sid ?? ""),
+    };
   } catch {
     return null;
   }
@@ -68,7 +77,8 @@ export async function destroySession(): Promise<void> {
 }
 
 export async function isAdmin(): Promise<boolean> {
-  return (await getSession()) !== null;
+  const session = await getSession();
+  return session !== null && session.role === "admin";
 }
 
 export async function guard(): Promise<void> {
