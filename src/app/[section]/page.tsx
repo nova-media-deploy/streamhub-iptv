@@ -21,6 +21,7 @@ const TITLE_KEYS: Record<string, string> = {
   sports: "nav_sports",
   news: "nav_news",
   entertainment: "nav_entertainment",
+  new: "nav_new",
 };
 
 export default async function SectionPage({

@@ -9,6 +9,7 @@ import { refreshLibrary } from "./library";
 import { fetchFixtures } from "./football";
 import { filterFreeToAir } from "./fta";
 import { enrichFromTvmaze } from "./tvmaze";
+import { refreshUpcoming } from "./upcoming";
 
 export type RefreshOutcome = {
   ok: boolean;
@@ -197,6 +198,14 @@ export async function refreshSource(sourceId: string): Promise<RefreshOutcome> {
   };
 }
 
+export async function refreshNewCatalogue(): Promise<{ imported: number; updated: number }> {
+  try {
+    return await refreshUpcoming();
+  } catch {
+    return { imported: 0, updated: 0 };
+  }
+}
+
 export async function refreshMetadata(): Promise<{ updated: number; checked: number }> {
   try {
     return await enrichFromTvmaze(15);
@@ -257,6 +266,7 @@ export async function runAutoRefresh(force = false): Promise<AutoRefreshResult> 
   const sources = await refreshAllSources(force);
   const library = await refreshLibrary(force);
   const metadata = await refreshMetadata().catch(() => ({ updated: 0, checked: 0 }));
+  const upcoming = await refreshNewCatalogue().catch(() => ({ imported: 0, updated: 0 }));
   const validation = await validateBatch(45, 15).catch(() => null);
   if (validation) await setSetting("last_validation_at", new Date().toISOString());
 
@@ -279,6 +289,7 @@ export async function runAutoRefresh(force = false): Promise<AutoRefreshResult> 
       fixtures,
       library: library.length,
       metadata,
+      upcoming,
     })
   );
 

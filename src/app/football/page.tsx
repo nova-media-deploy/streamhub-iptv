@@ -56,6 +56,9 @@ export default async function FootballPage() {
                         {fx.home} <span className="text-slate-500">vs</span> {fx.away}
                       </div>
                       <div className="text-[11px] text-slate-400">{fx.league}</div>
+                      <div className="text-[11px] text-slate-300">
+                        {t(lang, "broadcaster")}: {fx.tvStation || t(lang, "broadcaster_unknown")}
+                      </div>
                     </div>
                     <div className="flex items-center gap-3">
                       {finished ? (

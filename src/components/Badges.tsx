@@ -16,6 +16,13 @@ export function LicenseBadge({ license, isDemo, lang }: { license: string | null
       </span>
     );
   }
+  if (value === "external") {
+    return (
+      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
+        {t(lang, "external_badge")}
+      </span>
+    );
+  }
   if (value.startsWith("cc")) {
     return (
       <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">

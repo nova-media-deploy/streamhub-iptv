@@ -36,13 +36,31 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
           ← {t(lang, "back")}
         </Link>
 
-        <Player
-          src={item.stream_url}
-          poster={item.poster}
-          lang={lang}
-          isLive={item.kind === "live"}
-          title={title}
-        />
+        {item.license === "external" ? (
+          <div className="overflow-hidden rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6">
+            {item.poster && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={item.poster} alt="" className="mb-4 max-h-72 w-auto rounded-xl object-cover" />
+            )}
+            <p className="mb-3 text-sm font-bold text-emerald-100">{t(lang, "external_note")}</p>
+            <a
+              href={item.page_url ?? item.stream_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white"
+            >
+              {t(lang, "external_cta")}
+            </a>
+          </div>
+        ) : (
+          <Player
+            src={item.stream_url}
+            poster={item.poster}
+            lang={lang}
+            isLive={item.kind === "live"}
+            title={title}
+          />
+        )}
 
         <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">

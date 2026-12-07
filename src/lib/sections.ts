@@ -27,7 +27,7 @@ export function sectionFromGroup(group: string | null | undefined, name?: string
 }
 
 export function isSection(value: string): value is Section {
-  return ["live", "movies", "series", "anime", "wrestling", "sports", "news", "entertainment"].includes(
+  return ["live", "movies", "series", "anime", "wrestling", "sports", "news", "entertainment", "new"].includes(
     value
   );
 }

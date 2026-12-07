@@ -24,7 +24,7 @@ export default async function HomePage() {
     await runAutoRefresh(false).catch(() => undefined);
   });
 
-  const [live, movies, series, anime, news, sports, wrestling] = await Promise.all([
+  const [live, movies, series, anime, news, sports, wrestling, upcoming] = await Promise.all([
     listItems({ section: "live", limit: 14, sort: "working" }),
     listItems({ section: "movies", limit: 14 }),
     listItems({ section: "series", limit: 14 }),
@@ -32,6 +32,7 @@ export default async function HomePage() {
     listItems({ section: "news", limit: 14 }),
     listItems({ section: "sports", limit: 14 }),
     listItems({ section: "wrestling", limit: 14 }),
+    listItems({ section: "new", limit: 14 }),
   ]);
 
   const hero = live.items[0] ?? movies.items[0] ?? series.items[0] ?? null;
@@ -116,6 +117,7 @@ export default async function HomePage() {
       <Rail title={t(lang, "home_news")} href="/news" items={news.items} lang={lang} />
       <Rail title={t(lang, "home_sports")} href="/sports" items={sports.items} lang={lang} />
       <Rail title={t(lang, "nav_wrestling")} href="/wrestling" items={wrestling.items} lang={lang} />
+      <Rail title={t(lang, "nav_new")} href="/new" items={upcoming.items} lang={lang} />
 
       {true && (
         <section className="mx-auto max-w-7xl px-4 py-5">

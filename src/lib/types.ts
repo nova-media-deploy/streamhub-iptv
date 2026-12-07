@@ -6,7 +6,8 @@ export type Section =
   | "wrestling"
   | "sports"
   | "news"
-  | "entertainment";
+  | "entertainment"
+  | "new";
 
 export const SECTIONS: Section[] = [
   "live",
@@ -17,6 +18,7 @@ export const SECTIONS: Section[] = [
   "sports",
   "news",
   "entertainment",
+  "new",
 ];
 
 export type Item = {
