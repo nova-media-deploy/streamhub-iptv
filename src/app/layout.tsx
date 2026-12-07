@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { dirOf, type Lang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
   title: "StreamHub IPTV - بث مباشر وأفلام مجاناً",
   description:
     "StreamHub IPTV: free live TV, open-licensed movies and series, fixtures and official free streams. بث مباشر وأفلام مفتوحة الترخيص.",

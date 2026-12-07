@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { guard } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { ensureDb } from "@/lib/db";
 import { getItem, relatedItems } from "@/lib/items";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await guard();
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
 

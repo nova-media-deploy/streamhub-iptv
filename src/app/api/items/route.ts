@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdmin } from "@/lib/auth";
 import { ensureDb } from "@/lib/db";
 import { listItems } from "@/lib/items";
 import { isSection } from "@/lib/sections";
@@ -7,6 +8,7 @@ import type { Section } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  if (!(await isAdmin())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await ensureDb();
     const sp = req.nextUrl.searchParams;

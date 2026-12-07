@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { guard } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ensureDb } from "@/lib/db";
@@ -32,6 +33,7 @@ export default async function SectionPage({
   const { section } = await params;
   if (!isSection(section)) notFound();
 
+  await guard();
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
   const sp = await searchParams;

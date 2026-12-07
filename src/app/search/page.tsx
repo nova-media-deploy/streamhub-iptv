@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { guard } from "@/lib/auth";
 import { ensureDb } from "@/lib/db";
 import { listItems } from "@/lib/items";
 import { t, type Lang } from "@/lib/i18n";
@@ -11,6 +12,7 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await guard();
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
   const sp = await searchParams;

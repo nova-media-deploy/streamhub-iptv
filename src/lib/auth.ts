@@ -70,3 +70,11 @@ export async function destroySession(): Promise<void> {
 export async function isAdmin(): Promise<boolean> {
   return (await getSession()) !== null;
 }
+
+export async function guard(): Promise<void> {
+  const session = await getSession();
+  if (!session) {
+    const { redirect } = await import("next/navigation");
+    redirect("/admin/login");
+  }
+}

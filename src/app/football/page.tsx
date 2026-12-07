@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { guard } from "@/lib/auth";
 import { ensureDb } from "@/lib/db";
 import { fetchFixtures } from "@/lib/football";
 import { t, type Lang } from "@/lib/i18n";
@@ -6,6 +7,7 @@ import { t, type Lang } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 export default async function FootballPage() {
+  await guard();
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
 

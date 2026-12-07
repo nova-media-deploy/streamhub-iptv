@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { guard } from "@/lib/auth";
 import { after } from "next/server";
 import { ensureDb } from "@/lib/db";
 import { listItems } from "@/lib/items";
@@ -14,6 +15,7 @@ import { KindBadge, LicenseBadge } from "@/components/Badges";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  await guard();
   const jar = await cookies();
   const lang = (jar.get("sh_lang")?.value === "en" ? "en" : "ar") as Lang;
 
