@@ -470,6 +470,53 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
           </form>
 
           <div className={card}>
+          <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_seed_title")}</h2>
+          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_seed_hint")}</p>
+          <p className="mb-3 text-xs font-bold text-slate-200">
+            {t(lang, "admin_seed_total")}: {seeds.reduce((n, s2) => n + s2.itemCount, 0)}
+          </p>
+          <div className="space-y-1 text-[11px] text-slate-300">
+            {seeds.map((s2) => (
+              <div key={s2.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                <span className="text-slate-200">{s2.name}</span>
+                <span className="text-slate-500">{s2.note}</span>
+                <span className={s2.enabled ? "text-emerald-300" : "text-slate-500"}>
+                  {s2.enabled ? `${t(lang, "admin_seed_on")} · ${s2.itemCount}` : t(lang, "admin_seed_off")}
+                </span>
+                <button
+                  onClick={() => toggleSeed(s2.key, !s2.enabled)}
+                  disabled={busy === `seed-${s2.key}`}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${s2.enabled ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}`}
+                >
+                  {busy === `seed-${s2.key}` ? t(lang, "admin_working") : s2.enabled ? t(lang, "admin_seed_disable") : t(lang, "admin_seed_enable")}
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
+            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_review_title")}</h3>
+            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_review_hint")}</p>
+            <div className="space-y-1 text-[11px] text-slate-300">
+              {review.length === 0 && <p className="text-slate-500">{t(lang, "admin_review_empty")}</p>}
+              {review.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="text-slate-200">{r.title}</span>
+                  <span className="text-slate-500">{r.group || "—"}</span>
+                  <span className="flex gap-1">
+                    <button onClick={() => reviewAction(r.id, "approve")} className="rounded-lg border border-emerald-500/40 px-2 py-1 text-[11px] font-bold text-emerald-300">
+                      {t(lang, "admin_review_keep")}
+                    </button>
+                    <button onClick={() => reviewAction(r.id, "remove")} className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300">
+                      {t(lang, "admin_review_remove")}
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+
             <h2 className="mb-3 text-sm font-extrabold text-white">{t(lang, "admin_tab_sources")}</h2>
             {sources.length === 0 ? (
               <p className="text-xs text-slate-400">{t(lang, "admin_channels_empty")}</p>
@@ -792,49 +839,6 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
 
       {tab === "library" && (
         <div className={card}>
-          <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_seed_title")}</h2>
-          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_seed_hint")}</p>
-          <div className="space-y-1 text-[11px] text-slate-300">
-            {seeds.map((s2) => (
-              <div key={s2.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
-                <span className="text-slate-200">{s2.name}</span>
-                <span className="text-slate-500">{s2.note}</span>
-                <span className={s2.enabled ? "text-emerald-300" : "text-slate-500"}>
-                  {s2.enabled ? `${t(lang, "admin_seed_on")} · ${s2.itemCount}` : t(lang, "admin_seed_off")}
-                </span>
-                <button
-                  onClick={() => toggleSeed(s2.key, !s2.enabled)}
-                  disabled={busy === `seed-${s2.key}`}
-                  className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${s2.enabled ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}`}
-                >
-                  {busy === `seed-${s2.key}` ? t(lang, "admin_working") : s2.enabled ? t(lang, "admin_seed_disable") : t(lang, "admin_seed_enable")}
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
-            <h3 className="mb-1 text-sm font-extrabold text-white">{t(lang, "admin_review_title")}</h3>
-            <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_review_hint")}</p>
-            <div className="space-y-1 text-[11px] text-slate-300">
-              {review.length === 0 && <p className="text-slate-500">{t(lang, "admin_review_empty")}</p>}
-              {review.map((r) => (
-                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
-                  <span className="text-slate-200">{r.title}</span>
-                  <span className="text-slate-500">{r.group || "—"}</span>
-                  <span className="flex gap-1">
-                    <button onClick={() => reviewAction(r.id, "approve")} className="rounded-lg border border-emerald-500/40 px-2 py-1 text-[11px] font-bold text-emerald-300">
-                      {t(lang, "admin_review_keep")}
-                    </button>
-                    <button onClick={() => reviewAction(r.id, "remove")} className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300">
-                      {t(lang, "admin_review_remove")}
-                    </button>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
           <div className="mt-6 border-t border-[color:var(--color-line)] pt-4">
           <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_refresh_library")}</h2>
           <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">
