@@ -473,7 +473,7 @@ export default function AdminDashboard({ lang }: { lang: Lang }) {
           <h2 className="mb-2 text-sm font-extrabold text-white">{t(lang, "admin_seed_title")}</h2>
           <p className="mb-3 max-w-2xl text-xs leading-relaxed text-slate-400">{t(lang, "admin_seed_hint")}</p>
           <p className="mb-3 text-xs font-bold text-slate-200">
-            {t(lang, "admin_seed_total")}: {seeds.reduce((n, s2) => n + s2.itemCount, 0)}
+            {t(lang, "admin_seed_total")}: {seeds.reduce((n, s2) => n + (Number(s2.itemCount) || 0), 0)}
           </p>
           <div className="space-y-1 text-[11px] text-slate-300">
             {seeds.map((s2) => (
