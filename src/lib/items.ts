@@ -122,7 +122,8 @@ export async function matchCounts(
     .map((_, i) => `count(*) filter (where (title ~* $${i + 2} or coalesce(description, '') ~* $${i + 2}))::text as c${i}`)
     .join(", ");
   const rows = await q<Record<string, string>>(
-    `select ${cols} from items where is_active = true and section = $1 and ${BLOCKED_SQL}`,
+    `select ${cols} from items where is_active = true and section = $1
+       and title !~* ${BLOCKED_SQL} and coalesce(group_title, '') !~* ${BLOCKED_SQL}`,
     [section, ...patterns.map((x) => x.pattern)]
   );
   const row = rows[0] ?? {};
